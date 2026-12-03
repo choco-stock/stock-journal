@@ -961,11 +961,11 @@
         }
 
         .mobile-trade-card {
-            padding: 16px;
+            padding: 12px 14px;
             border-bottom: 1px solid var(--bg-subtle);
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .mobile-trade-card:last-child {
@@ -981,37 +981,70 @@
 
         .info-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 0.75fr);
+            gap: 6px;
             background: #f8fafc;
             border-radius: var(--radius-md);
-            padding: 10px 12px;
+            padding: 8px 10px;
             font-size: 12px;
         }
 
         .info-label {
             color: var(--text-light);
-            font-size: 11px;
+            font-size: 10.5px;
+            white-space: nowrap;
         }
 
         .info-val {
             color: #334155;
             font-weight: 600;
             margin-top: 2px;
+            font-size: 12px;
         }
 
         .note-box {
             font-size: 12px;
             color: var(--text-muted);
             background: #f8fafc;
-            padding: 8px 10px;
+            padding: 6px 10px;
             border-radius: 8px;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
         }
 
         .card-actions {
             display: flex;
             justify-content: flex-end;
-            gap: 8px;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .mobile-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 8px;
+            background: var(--bg-subtle);
+            color: #475569;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s, transform 0.1s;
+        }
+
+        .mobile-icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .mobile-icon-btn.danger {
+            background: var(--rose-50);
+            color: var(--rose-600);
         }
 
         .btn-sm {
@@ -1114,8 +1147,8 @@
 
         .daily-detail-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 0.75fr);
+            gap: 6px;
             background: #f8fafc;
             border-radius: 8px;
             padding: 8px 10px;
@@ -2226,8 +2259,6 @@
                 const profitColor = getProfitClass(t.netProfit, false);
                 const roiVal = parseNum(t.roi, 0);
                 const roiSign = roiVal > 0 ? '+' : '';
-                const taxPct = `${(parseNum(t.taxRate, 0) * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
-                const feeTag = t.isManualFee ? '手動' : `${parseNum(t.feeDiscount, DEFAULT_FEE_DISCOUNT)}折`;
 
                 return `
                     <div class="daily-detail-item">
@@ -2240,19 +2271,19 @@
                         </div>
                         <div class="daily-detail-grid">
                             <div>
-                                <div class="info-label">買進 / 賣出價</div>
-                                <div class="info-val font-mono">${parseNum(t.buyPrice, 0)} / ${parseNum(t.sellPrice, 0)}</div>
+                                <div class="info-label">買進/賣出價</div>
+                                <div class="info-val font-mono">${parseNum(t.buyPrice, 0)}/${parseNum(t.sellPrice, 0)}</div>
                             </div>
                             <div>
                                 <div class="info-label">成交股數</div>
-                                <div class="info-val font-mono">${parseNum(t.shares, 0).toLocaleString('zh-TW')} 股</div>
+                                <div class="info-val font-mono">${parseNum(t.shares, 0).toLocaleString('zh-TW')}股</div>
                             </div>
                             <div>
-                                <div class="info-label">總手續費 (${feeTag})</div>
+                                <div class="info-label">總手續費</div>
                                 <div class="info-val font-mono">${formatCurrency(t.totalFee)}</div>
                             </div>
                             <div>
-                                <div class="info-label">證交稅 (${taxPct})</div>
+                                <div class="info-label">證交稅</div>
                                 <div class="info-val font-mono">${formatCurrency(t.tax)}</div>
                             </div>
                         </div>
@@ -2484,8 +2515,6 @@
                         const profitColor = getProfitClass(t.netProfit, false);
                         const roiVal = parseNum(t.roi, 0);
                         const roiSign = roiVal > 0 ? '+' : '';
-                        const taxPct = `${(parseNum(t.taxRate, 0) * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
-                        const feeTag = t.isManualFee ? '手動' : `${parseNum(t.feeDiscount, DEFAULT_FEE_DISCOUNT)}折`;
 
                         return `
                             <div class="mobile-trade-card">
@@ -2502,28 +2531,33 @@
 
                                 <div class="info-grid">
                                     <div>
-                                        <div class="info-label">買進 / 賣出價</div>
-                                        <div class="info-val font-mono">${parseNum(t.buyPrice, 0)} / ${parseNum(t.sellPrice, 0)}</div>
+                                        <div class="info-label">買進/賣出價</div>
+                                        <div class="info-val font-mono">${parseNum(t.buyPrice, 0)}/${parseNum(t.sellPrice, 0)}</div>
                                     </div>
                                     <div>
                                         <div class="info-label">成交股數</div>
-                                        <div class="info-val font-mono">${parseNum(t.shares, 0).toLocaleString('zh-TW')} 股</div>
+                                        <div class="info-val font-mono">${parseNum(t.shares, 0).toLocaleString('zh-TW')}股</div>
                                     </div>
                                     <div>
-                                        <div class="info-label">總手續費 (${feeTag})</div>
+                                        <div class="info-label">總手續費</div>
                                         <div class="info-val font-mono">${formatCurrency(t.totalFee)}</div>
                                     </div>
                                     <div>
-                                        <div class="info-label">證交稅 (${taxPct})</div>
+                                        <div class="info-label">證交稅</div>
                                         <div class="info-val font-mono">${formatCurrency(t.tax)}</div>
                                     </div>
                                 </div>
 
-                                ${t.note ? `<div class="note-box">備註：${escapeHtml(t.note)}</div>` : ''}
-
-                                <div class="card-actions">
-                                    <button type="button" onclick="window.__editTrade('${escapeHtml(t.id)}')" class="btn btn-sm btn-sm-neutral">編輯</button>
-                                    <button type="button" onclick="window.__askDeleteTrade('${escapeHtml(t.id)}')" class="btn btn-sm btn-sm-danger">刪除</button>
+                                <div class="card-footer">
+                                    ${t.note ? `<div class="note-box" style="flex:1; min-width:0;">備註：${escapeHtml(t.note)}</div>` : ''}
+                                    <div class="card-actions">
+                                        <button type="button" onclick="window.__editTrade('${escapeHtml(t.id)}')" class="mobile-icon-btn" title="編輯" aria-label="編輯">
+                                            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                        </button>
+                                        <button type="button" onclick="window.__askDeleteTrade('${escapeHtml(t.id)}')" class="mobile-icon-btn danger" title="刪除" aria-label="刪除">
+                                            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         `;
