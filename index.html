@@ -2746,12 +2746,61 @@
                         throw new Error(`HTTP ${resp.status}`);
                     }
 
-                    const data = await resp.json();
-                    if (!data || data.status !== 'ok' || !Array.isArray(data.trades)) {
-                        throw new Error((data && data.message) || '雲端驗證失敗或格式錯誤');
+                    const rawText = await resp.text();
+                    let data;
+                    try {
+                        data = JSON.parse(rawText);
+                    } catch (parseErr) {
+                        throw new Error('回傳內容非有效 JSON（請確認部署權限為「所有人」）');
                     }
 
-                    trades = data.trades;
+                    const isOk = Boolean(data && (data.status === 'ok' || data.ok === true || data.success === true));
+                    const list = data && Array.isArray(data.data)
+                        ? data.data
+                        : (data && Array.isArray(data.trades) ? data.trades : null);
+
+                    if (!isOk || !list) {
+                        throw new Error((data && (data.message || data.error)) || '驗證失敗');
+                    }
+
+                    trades = list.map((item, idx) => {
+                        const buyPrice = parseNum(item.buyPrice, 0);
+                        const sellPrice = parseNum(item.sellPrice, 0);
+                        const shares = Math.floor(parseNum(item.shares, 0));
+                        const feeRate = parseNum(item.feeRate, DEFAULT_FEE_RATE_PCT);
+                        const feeDiscount = parseNum(item.feeDiscount, DEFAULT_FEE_DISCOUNT);
+                        const minFee = Math.floor(parseNum(item.minFee, shares > 0 && shares < 1000 ? 1 : 20));
+                        const taxRate = parseNum(item.taxRate, 0.003);
+                        const isManual = Boolean(item.isManualFee);
+                        const manualFeeVal = parseNum(item.totalFee, 0);
+
+                        const m = calculateTradeMetrics({
+                            buyPrice, sellPrice, shares,
+                            feeRatePct: feeRate, feeDiscount, minFee, taxRate,
+                            manualFee: manualFeeVal, isManual
+                        });
+
+                        return {
+                            id: String(item.id || `cloud_${Date.now()}_${idx}`),
+                            tradeDate: String(item.tradeDate || getTodayDateString()),
+                            stockName: String(item.stockName || '').trim(),
+                            buyPrice,
+                            sellPrice,
+                            shares,
+                            feeRate,
+                            feeDiscount,
+                            minFee,
+                            taxRate,
+                            totalFee: item.totalFee !== undefined ? parseNum(item.totalFee, m.totalFee) : m.totalFee,
+                            isManualFee: isManual,
+                            tax: item.tax !== undefined ? parseNum(item.tax, m.tax) : m.tax,
+                            netProfit: item.netProfit !== undefined ? parseNum(item.netProfit, m.netProfit) : m.netProfit,
+                            roi: item.roi !== undefined ? parseNum(item.roi, m.roi) : m.roi,
+                            note: String(item.note || ''),
+                            updatedAt: parseNum(item.updatedAt, Date.now() - idx)
+                        };
+                    });
+
                     trades.forEach(t => {
                         if (t && t.stockName) addStockToHistory(t.stockName);
                     });
@@ -2783,7 +2832,9 @@
                 setCloudStatus('syncing', '正在上傳紀錄至雲端...');
 
                 try {
-                    const resp = await fetch(cloudCfg.url, {
+                    const sep = cloudCfg.url.includes('?') ? '&' : '?';
+                    const requestUrl = `${cloudCfg.url}${sep}token=${encodeURIComponent(cloudCfg.token)}`;
+                    const resp = await fetch(requestUrl, {
                         method: 'POST',
                         redirect: 'follow',
                         headers: {
@@ -2791,7 +2842,8 @@
                         },
                         body: JSON.stringify({
                             token: cloudCfg.token,
-                            action: 'sync',
+                            action: 'save',
+                            data: trades,
                             trades: trades
                         })
                     });
@@ -2800,9 +2852,17 @@
                         throw new Error(`HTTP ${resp.status}`);
                     }
 
-                    const data = await resp.json();
-                    if (!data || data.status !== 'ok') {
-                        throw new Error((data && data.message) || '雲端寫入驗證失敗');
+                    const rawText = await resp.text();
+                    let data;
+                    try {
+                        data = JSON.parse(rawText);
+                    } catch (parseErr) {
+                        throw new Error('回傳內容非有效 JSON（請確認部署權限為「所有人」）');
+                    }
+
+                    const isOk = Boolean(data && (data.status === 'ok' || data.ok === true || data.success === true));
+                    if (!isOk) {
+                        throw new Error((data && (data.message || data.error)) || '雲端寫入驗證失敗');
                     }
 
                     const syncedCount = data.count !== undefined ? data.count : trades.length;
@@ -3356,21 +3416,6 @@
                 if (isCloudConfigured()) {
                     syncPullFromCloud(true);
                 }
-            }
-
-            /* ======================================================================
-               初始化入口（確保 DOM 已就緒時立即執行）
-               ====================================================================== */
-            function init() {
-                cacheDom();
-                bindEvents();
-                injectPwaManifest();
-                loadPrefs();
-                loadTrades();
-                loadStockHistory();
-                loadLastBackupTime();
-                resetForm();
-                renderAll();
             }
 
             if (document.readyState !== 'loading') {
