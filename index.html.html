@@ -1,0 +1,2938 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台股單筆損益記帳本</title>
+
+    <!-- PWA 基礎設定（支援 iOS / Android 加入主畫面） -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="台股記帳本">
+    <meta name="description" content="專為台灣股市設計的單筆買賣記帳與即時損益計算工具">
+
+    <!-- 內嵌 SVG 圖示作為 Favicon 與 Apple Touch Icon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M16 44L26 30L36 36L48 18' stroke='%23f43f5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='48' cy='18' r='4' fill='%23f43f5e'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M16 44L26 30L36 36L48 18' stroke='%23f43f5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='48' cy='18' r='4' fill='%23f43f5e'/%3E%3C/svg%3E">
+
+    <style>
+        /* ==========================================================================
+           基礎變數與重置（純內嵌 CSS，無外部 CDN 相依）
+           ========================================================================== */
+        :root {
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --bg-input: #f8fafc;
+            --bg-dark: #0f172a;
+            --bg-dark-card: #1e293b;
+            --border-color: #e2e8f0;
+            --border-dark: #334155;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --text-light: #94a3b8;
+            --rose-50: #fff1f2;
+            --rose-100: #ffe4e6;
+            --rose-400: #fb7185;
+            --rose-500: #f43f5e;
+            --rose-600: #e11d48;
+            --rose-700: #be123c;
+            --emerald-50: #ecfdf5;
+            --emerald-400: #34d399;
+            --emerald-600: #059669;
+            --emerald-700: #047857;
+            --amber-100: #fef3c7;
+            --amber-200: #fde68a;
+            --amber-300: #fcd34d;
+            --amber-500: #f59e0b;
+            --amber-600: #d97706;
+            --amber-800: #92400e;
+            --sky-300: #7dd3fc;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.18);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            padding: 0 0 64px 0;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .font-mono {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 損益顏色（台股紅漲綠跌） */
+        .profit-pos { color: var(--rose-600); }
+        .profit-neg { color: var(--emerald-600); }
+        .profit-zero { color: var(--text-main); }
+        .profit-pos-dark { color: var(--rose-400); }
+        .profit-neg-dark { color: var(--emerald-400); }
+        .profit-zero-dark { color: #ffffff; }
+
+        /* ==========================================================================
+           頂部導覽列
+           ========================================================================== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(15, 23, 42, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #1e293b;
+            color: #ffffff;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 16px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            background: rgba(244, 63, 94, 0.16);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--rose-400);
+        }
+
+        .brand-text {
+            min-width: 0;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brand-sub {
+            margin: 0;
+            font-size: 11px;
+            color: var(--text-light);
+            display: none;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .backup-label {
+            font-size: 11px;
+            color: var(--text-light);
+            margin-right: 4px;
+            display: none;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-header-dark {
+            padding: 8px 12px;
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+        }
+
+        .btn-header-dark:hover {
+            background: #334155;
+        }
+
+        .btn-header-primary {
+            padding: 8px 12px;
+            background: var(--rose-600);
+            color: #ffffff;
+        }
+
+        .btn-header-primary:hover {
+            background: var(--rose-500);
+        }
+
+        /* ==========================================================================
+           主容器與卡片通用樣式
+           ========================================================================== */
+        .main-container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 20px 16px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        /* ==========================================================================
+           一、頂部單卡統計儀表板（僅累計淨損益）
+           ========================================================================== */
+        .summary-card {
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .summary-card-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+        }
+
+        .summary-value {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        /* ==========================================================================
+           二、交易登錄表單與右側即時試算預覽區
+           ========================================================================== */
+        .card-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--bg-subtle);
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .badge-mode {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--bg-dark);
+            color: #ffffff;
+        }
+
+        .badge-mode.editing {
+            background: var(--amber-500);
+        }
+
+        .btn-cancel-edit {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: #e2e8f0;
+            color: #475569;
+            border-radius: var(--radius-sm);
+        }
+
+        .btn-cancel-edit:hover {
+            background: #cbd5e1;
+        }
+
+        .form-grid {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        .form-left {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        .row-2-always {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .field {
+            position: relative;
+        }
+
+        .field-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .req {
+            color: var(--rose-500);
+        }
+
+        .hint-text {
+            font-size: 11px;
+            color: var(--text-light);
+        }
+
+        .sub-note {
+            margin: 5px 0 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .input, .select, .textarea {
+            width: 100%;
+            padding: 10px 13px;
+            font-size: 14px;
+            color: var(--text-main);
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            outline: none;
+            transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .input:focus, .select:focus, .textarea:focus {
+            background: #ffffff;
+            border-color: var(--bg-dark);
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.12);
+        }
+
+        .textarea {
+            resize: vertical;
+            min-height: 64px;
+        }
+
+        .quick-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 4px 9px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            background: var(--bg-subtle);
+            color: #334155;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .quick-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .quick-btn.primary-soft {
+            background: rgba(15, 23, 42, 0.1);
+            color: var(--bg-dark);
+        }
+
+        .quick-btn.primary-soft:hover {
+            background: rgba(15, 23, 42, 0.18);
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .link-btn:hover {
+            color: var(--bg-dark);
+            text-decoration: underline;
+        }
+
+        .link-btn.danger {
+            color: var(--rose-600);
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-label input {
+            accent-color: var(--bg-dark);
+            cursor: pointer;
+        }
+
+        /* 股票歷史記憶下拉 */
+        .history-dropdown {
+            position: absolute;
+            z-index: 25;
+            left: 0;
+            right: 0;
+            top: 100%;
+            margin-top: 6px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .history-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--bg-subtle);
+            transition: background-color 0.12s;
+        }
+
+        .history-option:last-child {
+            border-bottom: none;
+        }
+
+        .history-option:hover, .history-option.active {
+            background: var(--bg-subtle);
+        }
+
+        .history-option mark {
+            background: var(--rose-100);
+            color: var(--rose-700);
+            font-weight: 700;
+            border-radius: 3px;
+            padding: 0 2px;
+        }
+
+        .history-remove-btn {
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-light);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .history-remove-btn:hover {
+            background: var(--rose-50);
+            color: var(--rose-600);
+        }
+
+        /* 總手續費區塊 */
+        .fee-box {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px;
+        }
+
+        .fee-badge {
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .fee-badge.auto {
+            background: var(--emerald-50);
+            color: var(--emerald-700);
+        }
+
+        .fee-badge.manual {
+            background: var(--amber-100);
+            color: var(--amber-800);
+        }
+
+        .fee-detail-text {
+            margin-top: 8px;
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* 右側即時試算預覽區（深色主題） */
+        .preview-panel {
+            background: var(--bg-dark);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .preview-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .preview-title {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: var(--text-light);
+        }
+
+        .preview-hero {
+            padding: 6px 0;
+        }
+
+        .preview-hero-label {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+
+        .preview-net {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+            word-break: break-all;
+        }
+
+        .preview-subrow {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-light);
+            flex-wrap: wrap;
+        }
+
+        .preview-breakdown {
+            border-top: 1px solid #1e293b;
+            padding-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .preview-line {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .preview-line-label {
+            color: var(--text-light);
+        }
+
+        .preview-line-tag {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .preview-line-val {
+            font-weight: 600;
+            color: #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .preview-line-val.cost {
+            color: var(--amber-300);
+        }
+
+        .preview-line-total {
+            border-top: 1px solid #1e293b;
+            padding-top: 10px;
+        }
+
+        .preview-line-total .preview-line-label {
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        .preview-line-total .preview-line-val {
+            color: var(--amber-200);
+        }
+
+        .breakeven-box {
+            background: rgba(30, 41, 59, 0.85);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            margin-top: 4px;
+        }
+
+        .breakeven-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .breakeven-val {
+            color: var(--sky-300);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .breakeven-note {
+            margin: 4px 0 0;
+            font-size: 10px;
+            color: var(--text-light);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 15px;
+            font-weight: 700;
+            background: var(--rose-600);
+            color: #ffffff;
+            border-radius: var(--radius-md);
+            box-shadow: 0 8px 20px rgba(225, 29, 72, 0.3);
+        }
+
+        .btn-submit:hover {
+            background: var(--rose-500);
+        }
+
+        /* ==========================================================================
+           三、歷史交易紀錄與篩選
+           ========================================================================== */
+        .filter-bar {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--bg-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .filter-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1 1 200px;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            pointer-events: none;
+        }
+
+        .search-wrap .input {
+            padding-left: 34px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+        }
+
+        .filter-month {
+            width: auto;
+            padding: 8px 12px;
+        }
+
+        .btn-clear-filter {
+            padding: 8px 12px;
+            font-size: 12px;
+            background: var(--bg-subtle);
+            color: #475569;
+        }
+
+        .btn-clear-filter:hover {
+            background: #e2e8f0;
+        }
+
+        /* 桌機表格 */
+        .desktop-table-wrap {
+            display: none;
+            overflow-x: auto;
+        }
+
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        table.data-table th {
+            padding: 12px 16px;
+            background: #f8fafc;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        table.data-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--bg-subtle);
+            vertical-align: middle;
+        }
+
+        table.data-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-subtle);
+            color: var(--bg-dark);
+        }
+
+        .icon-btn.danger:hover {
+            background: var(--rose-50);
+            color: var(--rose-600);
+        }
+
+        /* 手機卡片 */
+        .mobile-card-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mobile-trade-card {
+            padding: 16px;
+            border-bottom: 1px solid var(--bg-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mobile-trade-card:last-child {
+            border-bottom: none;
+        }
+
+        .card-top-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #f8fafc;
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            font-size: 12px;
+        }
+
+        .info-label {
+            color: var(--text-light);
+            font-size: 11px;
+        }
+
+        .info-val {
+            color: #334155;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .note-box {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: #f8fafc;
+            padding: 8px 10px;
+            border-radius: 8px;
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 12px;
+            border-radius: 8px;
+        }
+
+        .btn-sm-neutral {
+            background: var(--bg-subtle);
+            color: #334155;
+        }
+
+        .btn-sm-danger {
+            background: var(--rose-50);
+            color: var(--rose-600);
+        }
+
+        /* 空狀態 */
+        .empty-state {
+            padding: 48px 16px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 12px;
+            border-radius: 14px;
+            background: var(--bg-subtle);
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           四、每日損益總結統計（支援 >1 筆點擊展開明細）
+           ========================================================================== */
+        .daily-row-clickable {
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .daily-row-clickable:hover {
+            background: #f8fafc;
+        }
+
+        .expand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            margin-left: 8px;
+        }
+
+        .expand-badge.open {
+            background: #e2e8f0;
+            color: var(--text-main);
+        }
+
+        .chevron-icon {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s ease;
+        }
+
+        .chevron-icon.rotated {
+            transform: rotate(180deg);
+        }
+
+        .daily-detail-row {
+            background: #f8fafc;
+        }
+
+        .daily-detail-row:hover {
+            background: #f8fafc !important;
+        }
+
+        .daily-detail-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .daily-detail-item {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .daily-detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+
+        .daily-mobile-card {
+            border-bottom: 1px solid var(--bg-subtle);
+        }
+
+        .daily-mobile-card:last-child {
+            border-bottom: none;
+        }
+
+        .daily-mobile-head {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .daily-mobile-details {
+            padding: 10px 16px 16px;
+            background: #f8fafc;
+            border-top: 1px solid var(--bg-subtle);
+        }
+
+        /* ==========================================================================
+           Modal 與 Toast
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 420px;
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .modal-desc {
+            margin: 0;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .import-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .import-opt-btn {
+            text-align: left;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .import-opt-btn:hover {
+            border-color: var(--bg-dark);
+            background: #f8fafc;
+        }
+
+        .import-opt-btn.danger {
+            border-color: var(--rose-100);
+        }
+
+        .import-opt-btn.danger:hover {
+            border-color: var(--rose-600);
+            background: var(--rose-50);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translate(-50%, 10px);
+            z-index: 60;
+            background: var(--bg-dark);
+            color: #ffffff;
+            padding: 10px 18px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        /* ==========================================================================
+           響應式斷點
+           ========================================================================== */
+        @media (min-width: 640px) {
+            .brand-sub { display: block; }
+            .row-2 { grid-template-columns: 1fr 1fr; }
+            .summary-card {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .import-options { grid-template-columns: 1fr 1fr; }
+            .daily-detail-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        @media (min-width: 768px) {
+            .backup-label { display: inline-block; }
+            .filter-bar {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .search-wrap { flex: 0 0 230px; }
+            .desktop-table-wrap { display: block; }
+            .mobile-card-list { display: none; }
+        }
+
+        @media (min-width: 1024px) {
+            .form-grid {
+                grid-template-columns: 7fr 5fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部導覽列 -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8m0 0h-6m6 0v6"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1 class="brand-title">台股單筆損益記帳本</h1>
+                    <p class="brand-sub">單筆買賣配對・無條件捨去精算・本機離線儲存</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <span id="lastBackupLabel" class="backup-label">尚未備份</span>
+                <label for="inputImportCsv" class="btn btn-header-dark">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"></path>
+                    </svg>
+                    <span>匯入 CSV</span>
+                </label>
+                <input type="file" id="inputImportCsv" accept=".csv,text/csv" class="hidden">
+
+                <button id="btnExportCsv" type="button" class="btn btn-header-primary">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path>
+                    </svg>
+                    <span>匯出 CSV</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+
+        <!-- 一、頂部單卡統計儀表板（僅保留累計淨損益） -->
+        <section aria-label="損益統計儀表板" class="card">
+            <div class="summary-card">
+                <div class="summary-card-head">
+                    <span class="summary-label">累計淨損益</span>
+                    <span id="statFilterHint" class="pill">全部紀錄</span>
+                </div>
+                <div id="statTotalProfit" class="summary-value font-mono profit-zero">$0</div>
+            </div>
+        </section>
+
+        <!-- 二、交易登錄表單（完整 11 項欄位）與右側即時試算預覽區 -->
+        <section id="formSection" class="card">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span id="formModeBadge" class="badge-mode">新增紀錄</span>
+                    <h2 id="formTitle" class="card-title">單筆買賣交易登錄</h2>
+                </div>
+                <button id="btnCancelEdit" type="button" class="btn btn-cancel-edit hidden">取消編輯</button>
+            </div>
+
+            <form id="tradeForm" class="form-grid" novalidate>
+                <input type="hidden" id="editId" value="">
+
+                <!-- 左側：完整 11 項輸入欄位 -->
+                <div class="form-left">
+
+                    <!-- 1. 交易日期 & 2. 股票代碼／名稱 -->
+                    <div class="row-2">
+                        <div class="field">
+                            <div class="field-head">
+                                <label for="tradeDate" class="field-label">1. 交易日期 <span class="req">*</span></label>
+                            </div>
+                            <input type="date" id="tradeDate" required class="input">
+                        </div>
+
+                        <div id="stockHistoryWrapper" class="field">
+                            <div class="field-head">
+                                <label for="stockName" class="field-label">2. 股票代碼／名稱 <span class="req">*</span></label>
+                                <span class="hint-text">自動記憶歷史輸入</span>
+                            </div>
+                            <input type="text" id="stockName" required autocomplete="off" placeholder="例如 2330 台積電" class="input">
+                            <div id="stockHistoryDropdown" role="listbox" class="history-dropdown hidden"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3. 買進價格 & 4. 賣出價格 -->
+                    <div class="row-2-always">
+                        <div class="field">
+                            <div class="field-head">
+                                <label for="buyPrice" class="field-label">3. 買進價格 (元) <span class="req">*</span></label>
+                            </div>
+                            <input type="number" id="buyPrice" required min="0.01" step="0.01" inputmode="decimal" placeholder="例如 950.5" class="input font-mono">
+                        </div>
+
+                        <div class="field">
+                            <div class="field-head">
+                                <label for="sellPrice" class="field-label">4. 賣出價格 (元) <span class="req">*</span></label>
+                            </div>
+                            <input type="number" id="sellPrice" required min="0.01" step="0.01" inputmode="decimal" placeholder="例如 985.0" class="input font-mono">
+                        </div>
+                    </div>
+
+                    <!-- 5. 成交股數 -->
+                    <div class="field">
+                        <div class="field-head">
+                            <label for="shares" class="field-label">5. 成交股數 (股) <span class="req">*</span></label>
+                            <div class="quick-group">
+                                <button type="button" data-shares="100" class="quick-btn quick-shares-btn">100股</button>
+                                <button type="button" data-shares="1000" class="quick-btn primary-soft quick-shares-btn">1張(1000股)</button>
+                                <button type="button" data-shares="2000" class="quick-btn quick-shares-btn">2張(2000股)</button>
+                            </div>
+                        </div>
+                        <input type="number" id="shares" required min="1" step="1" inputmode="numeric" value="1000" placeholder="1000" class="input font-mono">
+                    </div>
+
+                    <!-- 6. 交易手續費率 & 7. 手續費折數設定 -->
+                    <div class="row-2">
+                        <div class="field">
+                            <div class="field-head">
+                                <label for="feeRate" class="field-label">6. 交易手續費率 (%)</label>
+                                <button type="button" id="btnResetFeeRate" class="link-btn">恢復 0.1425%</button>
+                            </div>
+                            <input type="number" id="feeRate" required min="0" step="0.0001" inputmode="decimal" value="0.1425" class="input font-mono">
+                            <p class="sub-note">台新證券：無條件捨去法</p>
+                        </div>
+
+                        <div class="field">
+                            <div class="field-head">
+                                <label for="feeDiscount" class="field-label">7. 手續費折數設定</label>
+                            </div>
+                            <input type="number" id="feeDiscount" required min="0" max="1" step="0.01" inputmode="decimal" value="0.3" placeholder="0.3" class="input font-mono">
+                            <div class="quick-group" style="margin-top: 6px;">
+                                <button type="button" data-discount="0.28" class="quick-btn quick-discount-btn">2.8折</button>
+                                <button type="button" data-discount="0.3" class="quick-btn primary-soft quick-discount-btn">3折</button>
+                                <button type="button" data-discount="0.6" class="quick-btn quick-discount-btn">6折</button>
+                                <button type="button" data-discount="1" class="quick-btn quick-discount-btn">無折(1)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 8. 最低手續費 & 9. 證交稅率 -->
+                    <div class="row-2">
+                        <div class="field">
+                            <div class="field-head">
+                                <label for="minFee" class="field-label">8. 最低手續費 (元)</label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="autoMinFeeToggle" checked>
+                                    <span>隨股數自動切換</span>
+                                </label>
+                            </div>
+                            <input type="number" id="minFee" required min="0" step="1" inputmode="numeric" value="20" class="input font-mono">
+                            <div class="field-head" style="margin-top: 6px; margin-bottom: 0;">
+                                <div class="quick-group">
+                                    <button type="button" data-minfee="20" class="quick-btn quick-minfee-btn">整股 20元</button>
+                                    <button type="button" data-minfee="1" class="quick-btn quick-minfee-btn">零股 1元</button>
+                                </div>
+                                <span class="hint-text">未滿才套用</span>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <div class="field-head">
+                                <label for="taxRate" class="field-label">9. 證交稅率</label>
+                            </div>
+                            <select id="taxRate" class="select">
+                                <option value="0.003" selected>一般個股 0.3%</option>
+                                <option value="0.0015">現股當沖 0.15%</option>
+                                <option value="0.001">股票型 ETF 0.1%</option>
+                                <option value="0">債券型 ETF 0%</option>
+                            </select>
+                            <p class="sub-note">僅賣出時收取，無條件捨去至元</p>
+                        </div>
+                    </div>
+
+                    <!-- 10. 總手續費（自動計算 / 手動覆寫） -->
+                    <div class="fee-box">
+                        <div class="field-head">
+                            <label for="totalFeeInput" class="field-label">
+                                10. 總手續費 (元) <span style="font-weight: 400; color: var(--text-muted);">買進 + 賣出合計</span>
+                            </label>
+                            <div class="quick-group">
+                                <span id="feeModeBadge" class="fee-badge auto">自動計算</span>
+                                <button id="btnResetAutoFee" type="button" class="link-btn danger hidden">恢復自動計算</button>
+                            </div>
+                        </div>
+                        <input type="number" id="totalFeeInput" min="0" step="1" inputmode="numeric" value="0" class="input font-mono" style="background: #ffffff;">
+                        <div id="feeCalcDetailText" class="fee-detail-text">請輸入買賣價格與股數以自動計算手續費</div>
+                    </div>
+
+                    <!-- 11. 備註 -->
+                    <div class="field">
+                        <div class="field-head">
+                            <label for="note" class="field-label">11. 備註 (選填)</label>
+                        </div>
+                        <textarea id="note" rows="2" placeholder="記錄進出場理由、策略心得或券商對帳備註..." class="textarea"></textarea>
+                    </div>
+                </div>
+
+                <!-- 右側：即時試算預覽區 -->
+                <div class="preview-panel">
+                    <div>
+                        <div class="preview-top">
+                            <span class="preview-title">即時損益試算預覽</span>
+                            <span class="hint-text">無條件捨去至元</span>
+                        </div>
+
+                        <div class="preview-hero">
+                            <div class="preview-hero-label">預估淨損益金額</div>
+                            <div id="previewNetProfit" class="preview-net font-mono profit-zero-dark">$0</div>
+                            <div class="preview-subrow">
+                                <span>實際報酬率：<strong id="previewRoi" class="font-mono profit-zero-dark">0.00%</strong></span>
+                                <span>價差：<span id="previewPriceDiff" class="font-mono">$0</span></span>
+                            </div>
+                        </div>
+
+                        <div class="preview-breakdown">
+                            <div class="preview-line">
+                                <span class="preview-line-label">買進成交金額</span>
+                                <span id="previewBuyAmount" class="preview-line-val font-mono">$0</span>
+                            </div>
+                            <div class="preview-line">
+                                <span class="preview-line-label">賣出成交金額</span>
+                                <span id="previewSellAmount" class="preview-line-val font-mono">$0</span>
+                            </div>
+                            <div class="preview-line">
+                                <span class="preview-line-label">
+                                    買進手續費
+                                    <span id="previewBuyFeeTag" class="preview-line-tag"></span>
+                                </span>
+                                <span id="previewBuyFee" class="preview-line-val cost font-mono">-$0</span>
+                            </div>
+                            <div class="preview-line">
+                                <span class="preview-line-label">
+                                    賣出手續費
+                                    <span id="previewSellFeeTag" class="preview-line-tag"></span>
+                                </span>
+                                <span id="previewSellFee" class="preview-line-val cost font-mono">-$0</span>
+                            </div>
+                            <div class="preview-line">
+                                <span class="preview-line-label">證交稅</span>
+                                <span id="previewTax" class="preview-line-val cost font-mono">-$0</span>
+                            </div>
+                            <div class="preview-line preview-line-total">
+                                <span class="preview-line-label">總交易成本</span>
+                                <span id="previewTotalCost" class="preview-line-val font-mono">-$0</span>
+                            </div>
+                            <div class="breakeven-box">
+                                <div class="breakeven-row">
+                                    <span style="font-size: 12px; color: #cbd5e1;">保本賣出價 (估算參考)</span>
+                                    <span id="previewBreakeven" class="breakeven-val font-mono">--</span>
+                                </div>
+                                <p class="breakeven-note">僅供試算參考，實際交割金額請以券商對帳單為準</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnSubmitTrade" class="btn btn-submit">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        <span id="btnSubmitText">儲存交易紀錄</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 三、歷史交易紀錄列表與篩選 -->
+        <section class="card">
+            <div class="filter-bar">
+                <div class="card-title-group">
+                    <h2 class="card-title">歷史交易紀錄</h2>
+                    <span id="listCountBadge" class="pill">0 筆</span>
+                </div>
+
+                <div class="filter-controls">
+                    <div class="search-wrap">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input type="text" id="filterSearch" placeholder="搜尋股票代碼、名稱或備註..." class="input">
+                    </div>
+
+                    <input type="month" id="filterMonth" aria-label="篩選月份" class="input filter-month">
+                    <button id="btnClearFilter" type="button" class="btn btn-clear-filter hidden">清除篩選</button>
+                </div>
+            </div>
+
+            <!-- 桌機／平板表格 -->
+            <div class="desktop-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>交易日期</th>
+                            <th>股票代碼／名稱</th>
+                            <th class="text-right">買進 / 賣出價</th>
+                            <th class="text-right">成交股數</th>
+                            <th class="text-right">總手續費</th>
+                            <th class="text-right">證交稅</th>
+                            <th class="text-right">淨損益 / 報酬率</th>
+                            <th class="text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradeTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- 手機卡片清單 -->
+            <div id="tradeCardList" class="mobile-card-list"></div>
+
+            <!-- 空狀態 -->
+            <div id="emptyState" class="empty-state hidden">
+                <div class="empty-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <p style="margin: 0; font-size: 14px; font-weight: 600; color: #475569;">目前沒有符合條件的交易紀錄</p>
+                <p style="margin: 4px 0 0; font-size: 12px; color: var(--text-light);">請在上方表單新增您的第一筆台股交易紀錄</p>
+            </div>
+        </section>
+
+        <!-- 四、每日損益總結統計（當日 > 1 筆可點擊展開每筆明細） -->
+        <section aria-label="每日損益總結統計" class="card">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <h2 class="card-title">每日損益總結統計</h2>
+                    <span id="dailyCountBadge" class="pill">0 個交易日</span>
+                </div>
+                <span class="hint-text">依交易日期由新到舊分組加總（連動上方篩選）</span>
+            </div>
+
+            <!-- 桌機／平板：每日總結表格 -->
+            <div class="desktop-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>交易日期</th>
+                            <th class="text-right">當日筆數 / 勝場</th>
+                            <th class="text-right">當日勝率</th>
+                            <th class="text-right">當日總成本 (手續費+稅)</th>
+                            <th class="text-right">當日累計淨損益</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dailySummaryTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- 手機版：每日總結卡片 -->
+            <div id="dailySummaryCardList" class="mobile-card-list"></div>
+
+            <!-- 每日統計空狀態 -->
+            <div id="dailyEmptyState" class="empty-state hidden" style="padding: 32px 16px;">
+                <p style="margin: 0; font-size: 12px; color: var(--text-light);">尚無可統計的每日損益資料</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- 刪除確認 Modal -->
+    <div id="deleteModal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <h3 class="modal-title">確定要刪除此筆紀錄？</h3>
+            <p id="deleteModalDesc" class="modal-desc">刪除後將無法復原，建議定期匯出 CSV 備份資料。</p>
+            <div class="modal-actions">
+                <button id="btnCancelDelete" type="button" class="btn btn-sm btn-sm-neutral" style="padding: 9px 16px;">取消</button>
+                <button id="btnConfirmDelete" type="button" class="btn btn-header-primary" style="padding: 9px 16px;">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CSV 匯入模式選擇 Modal -->
+    <div id="importModal" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width: 460px;">
+            <h3 class="modal-title">匯入 CSV 交易紀錄</h3>
+            <p id="importModalDesc" class="modal-desc">已讀取檔案，請選擇匯入方式：</p>
+            <div class="import-options">
+                <button id="btnImportAppend" type="button" class="import-opt-btn">
+                    <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">附加至現有紀錄</div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">保留原本資料並加入新紀錄</div>
+                </button>
+                <button id="btnImportOverwrite" type="button" class="import-opt-btn danger">
+                    <div style="font-size: 14px; font-weight: 700; color: var(--rose-700);">覆蓋全部紀錄</div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">清空原本資料並以檔案取代</div>
+                </button>
+            </div>
+            <div class="modal-actions">
+                <button id="btnCancelImport" type="button" class="btn btn-sm btn-sm-neutral" style="padding: 8px 16px;">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示訊息 -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <span id="toastText">已儲存</span>
+    </div>
+
+    <script>
+        /**
+         * 台股單筆損益記帳本 - 完整無錯版核心邏輯
+         * 1. 優先綁定所有事件，再載入本機資料
+         * 2. 所有 localStorage 與 PWA 操作皆以 try/catch 隔離保護
+         */
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY_TRADES = 'tw_stock_journal_trades_v1';
+            const STORAGE_KEY_PREFS = 'tw_stock_journal_prefs_v1';
+            const STORAGE_KEY_HISTORY = 'tw_stock_journal_stock_history_v1';
+            const STORAGE_KEY_BACKUP = 'tw_stock_journal_last_backup_v1';
+            const DEFAULT_FEE_RATE_PCT = 0.1425;
+            const DEFAULT_FEE_DISCOUNT = 0.3;
+
+            let trades = [];
+            let stockHistory = [];
+            let filteredHistory = [];
+            let activeHistoryIndex = -1;
+            let isManualFee = false;
+            let autoMinFeeMode = true;
+            let pendingDeleteId = null;
+            let pendingImportTrades = [];
+            let toastTimer = null;
+            const expandedDailyDates = new Set();
+
+            const el = {};
+
+            function cacheDom() {
+                const ids = [
+                    'formSection', 'tradeForm', 'editId', 'formModeBadge', 'formTitle',
+                    'btnCancelEdit', 'btnSubmitText', 'tradeDate', 'stockName',
+                    'stockHistoryWrapper', 'stockHistoryDropdown', 'buyPrice', 'sellPrice',
+                    'shares', 'feeRate', 'btnResetFeeRate', 'feeDiscount', 'minFee',
+                    'autoMinFeeToggle', 'taxRate', 'totalFeeInput', 'feeModeBadge',
+                    'btnResetAutoFee', 'feeCalcDetailText', 'note',
+                    'previewNetProfit', 'previewRoi', 'previewPriceDiff',
+                    'previewBuyAmount', 'previewSellAmount', 'previewBuyFee',
+                    'previewBuyFeeTag', 'previewSellFee', 'previewSellFeeTag',
+                    'previewTax', 'previewTotalCost', 'previewBreakeven',
+                    'statFilterHint', 'statTotalProfit',
+                    'filterSearch', 'filterMonth', 'btnClearFilter', 'listCountBadge',
+                    'tradeTableBody', 'tradeCardList', 'emptyState',
+                    'dailyCountBadge', 'dailySummaryTableBody', 'dailySummaryCardList', 'dailyEmptyState',
+                    'lastBackupLabel', 'btnExportCsv', 'inputImportCsv',
+                    'deleteModal', 'deleteModalDesc', 'btnCancelDelete', 'btnConfirmDelete',
+                    'importModal', 'importModalDesc', 'btnImportAppend', 'btnImportOverwrite', 'btnCancelImport',
+                    'toast', 'toastText'
+                ];
+                ids.forEach(id => {
+                    el[id] = document.getElementById(id);
+                });
+            }
+
+            /* ======================================================================
+               安全工具函式
+               ====================================================================== */
+            function safeGetStorage(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function safeSetStorage(key, value) {
+                try {
+                    window.localStorage.setItem(key, value);
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function parseNum(val, fallback) {
+                if (val === '' || val === null || val === undefined) return fallback;
+                const n = Number(val);
+                return Number.isFinite(n) ? n : fallback;
+            }
+
+            function getTodayDateString() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function formatCurrency(num, showSign) {
+                const val = Math.round(parseNum(num, 0));
+                const absFormatted = Math.abs(val).toLocaleString('zh-TW');
+                if (val > 0) return showSign ? `+$${absFormatted}` : `$${absFormatted}`;
+                if (val < 0) return `-$${absFormatted}`;
+                return '$0';
+            }
+
+            function getProfitClass(val, isDark) {
+                const n = parseNum(val, 0);
+                if (n > 0) return isDark ? 'profit-pos-dark' : 'profit-pos';
+                if (n < 0) return isDark ? 'profit-neg-dark' : 'profit-neg';
+                return isDark ? 'profit-zero-dark' : 'profit-zero';
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function showToast(message) {
+                if (!el.toast || !el.toastText) return;
+                el.toastText.textContent = message;
+                el.toast.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    el.toast.classList.remove('show');
+                }, 2400);
+            }
+
+            function injectPwaManifest() {
+                try {
+                    const manifest = {
+                        name: '台股單筆損益記帳本',
+                        short_name: '台股記帳本',
+                        start_url: '.',
+                        display: 'standalone',
+                        background_color: '#f8fafc',
+                        theme_color: '#0f172a',
+                        icons: [{
+                            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M16 44L26 30L36 36L48 18' stroke='%23f43f5e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='48' cy='18' r='4' fill='%23f43f5e'/%3E%3C/svg%3E",
+                            sizes: '64x64',
+                            type: 'image/svg+xml'
+                        }]
+                    };
+                    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    const link = document.createElement('link');
+                    link.rel = 'manifest';
+                    link.href = URL.createObjectURL(blob);
+                    document.head.appendChild(link);
+                } catch (e) {
+                    // 沙盒環境不支援時靜默略過
+                }
+            }
+
+            /* ======================================================================
+               台股精算核心（無條件捨去法）
+               ====================================================================== */
+            function calculateTradeMetrics(params) {
+                const bp = Math.max(0, parseNum(params.buyPrice, 0));
+                const sp = Math.max(0, parseNum(params.sellPrice, 0));
+                const sh = Math.max(0, Math.floor(parseNum(params.shares, 0)));
+
+                const rawRate = parseNum(params.feeRatePct, DEFAULT_FEE_RATE_PCT);
+                const ratePct = rawRate < 0 ? DEFAULT_FEE_RATE_PCT : rawRate;
+                const rateDecimal = ratePct / 100;
+
+                const rawDisc = parseNum(params.feeDiscount, DEFAULT_FEE_DISCOUNT);
+                const discount = rawDisc < 0 ? DEFAULT_FEE_DISCOUNT : rawDisc;
+
+                const mf = Math.max(0, Math.floor(parseNum(params.minFee, 0)));
+                const tr = Math.max(0, parseNum(params.taxRate, 0));
+
+                const buyAmount = Math.round(bp * sh);
+                const sellAmount = Math.round(sp * sh);
+
+                const effectiveFeeRate = rateDecimal * discount;
+                const rawBuyFee = buyAmount > 0 ? Math.floor(buyAmount * effectiveFeeRate) : 0;
+                const rawSellFee = sellAmount > 0 ? Math.floor(sellAmount * effectiveFeeRate) : 0;
+
+                const buyFeeIsMin = buyAmount > 0 && rawBuyFee < mf;
+                const sellFeeIsMin = sellAmount > 0 && rawSellFee < mf;
+
+                const buyFee = buyAmount > 0 ? Math.max(mf, rawBuyFee) : 0;
+                const sellFee = sellAmount > 0 ? Math.max(mf, rawSellFee) : 0;
+                const autoTotalFee = buyFee + sellFee;
+
+                const totalFee = params.isManual
+                    ? Math.max(0, Math.floor(parseNum(params.manualFee, 0)))
+                    : autoTotalFee;
+
+                const tax = sellAmount > 0 ? Math.floor(sellAmount * tr) : 0;
+                const totalCost = totalFee + tax;
+                const priceDiff = sellAmount - buyAmount;
+                const netProfit = priceDiff - totalCost;
+
+                const costBase = buyAmount + (params.isManual ? Math.floor(totalFee / 2) : buyFee);
+                const roi = costBase > 0 ? (netProfit / costBase) * 100 : 0;
+
+                // 保本賣出價（無條件進位至小數第 2 位）
+                let breakevenPrice = null;
+                if (buyAmount > 0 && sh > 0) {
+                    const denomMin = 1 - tr;
+                    let rawBreakeven = 0;
+                    if (params.isManual) {
+                        if (denomMin > 0) {
+                            rawBreakeven = (buyAmount + totalFee) / (sh * denomMin);
+                        }
+                    } else {
+                        const denomRate = 1 - effectiveFeeRate - tr;
+                        const priceByRate = denomRate > 0 ? (buyAmount + buyFee) / (sh * denomRate) : 0;
+                        const priceByMin = denomMin > 0 ? (buyAmount + buyFee + mf) / (sh * denomMin) : 0;
+                        rawBreakeven = Math.max(priceByRate, priceByMin);
+                    }
+                    if (rawBreakeven > 0 && Number.isFinite(rawBreakeven)) {
+                        breakevenPrice = Math.ceil(rawBreakeven * 100) / 100;
+                    }
+                }
+
+                return {
+                    buyAmount,
+                    sellAmount,
+                    priceDiff,
+                    ratePct,
+                    buyFee,
+                    sellFee,
+                    buyFeeIsMin,
+                    sellFeeIsMin,
+                    minFee: mf,
+                    autoTotalFee,
+                    totalFee,
+                    tax,
+                    totalCost,
+                    netProfit,
+                    roi,
+                    breakevenPrice
+                };
+            }
+
+            function syncMinFeeByShares() {
+                if (!autoMinFeeMode || !el.shares || !el.minFee) return;
+                const sh = Math.floor(parseNum(el.shares.value, 0));
+                el.minFee.value = (sh > 0 && sh < 1000) ? 1 : 20;
+            }
+
+            function updateFeeModeUI() {
+                if (!el.feeModeBadge || !el.btnResetAutoFee) return;
+                if (isManualFee) {
+                    el.feeModeBadge.textContent = '手動覆寫';
+                    el.feeModeBadge.className = 'fee-badge manual';
+                    el.btnResetAutoFee.classList.remove('hidden');
+                } else {
+                    el.feeModeBadge.textContent = '自動計算';
+                    el.feeModeBadge.className = 'fee-badge auto';
+                    el.btnResetAutoFee.classList.add('hidden');
+                }
+            }
+
+            function updatePreview() {
+                if (!el.buyPrice || !el.sellPrice || !el.shares) return;
+
+                const metrics = calculateTradeMetrics({
+                    buyPrice: el.buyPrice.value,
+                    sellPrice: el.sellPrice.value,
+                    shares: el.shares.value,
+                    feeRatePct: el.feeRate ? el.feeRate.value : DEFAULT_FEE_RATE_PCT,
+                    feeDiscount: el.feeDiscount ? el.feeDiscount.value : DEFAULT_FEE_DISCOUNT,
+                    minFee: el.minFee ? el.minFee.value : 20,
+                    taxRate: el.taxRate ? el.taxRate.value : 0.003,
+                    manualFee: el.totalFeeInput ? el.totalFeeInput.value : 0,
+                    isManual: isManualFee
+                });
+
+                if (!isManualFee && el.totalFeeInput) {
+                    el.totalFeeInput.value = metrics.autoTotalFee;
+                }
+
+                const buyTag = metrics.buyAmount === 0
+                    ? ''
+                    : (metrics.buyFeeIsMin ? `未滿低消套用 ${metrics.minFee} 元` : `依 ${metrics.ratePct}%×折數(無條件捨去)`);
+                const sellTag = metrics.sellAmount === 0
+                    ? ''
+                    : (metrics.sellFeeIsMin ? `未滿低消套用 ${metrics.minFee} 元` : `依 ${metrics.ratePct}%×折數(無條件捨去)`);
+
+                if (el.feeCalcDetailText) {
+                    if (isManualFee) {
+                        el.feeCalcDetailText.innerHTML = `<strong style="color: var(--amber-800);">已手動覆寫總手續費 ${formatCurrency(metrics.totalFee)}</strong>（自動計算值為 ${formatCurrency(metrics.autoTotalFee)}）`;
+                    } else if (metrics.buyAmount === 0 && metrics.sellAmount === 0) {
+                        el.feeCalcDetailText.textContent = `請輸入買賣價格與股數（高於低消依 ${metrics.ratePct}% × 折數計算）`;
+                    } else {
+                        el.feeCalcDetailText.textContent = `買進 ${metrics.buyFee} 元（${buyTag || '0元'}）＋ 賣出 ${metrics.sellFee} 元（${sellTag || '0元'}）`;
+                    }
+                }
+
+                if (el.previewBuyAmount) el.previewBuyAmount.textContent = formatCurrency(metrics.buyAmount);
+                if (el.previewSellAmount) el.previewSellAmount.textContent = formatCurrency(metrics.sellAmount);
+                if (el.previewPriceDiff) el.previewPriceDiff.textContent = formatCurrency(metrics.priceDiff, true);
+
+                if (isManualFee) {
+                    if (el.previewBuyFee) el.previewBuyFee.textContent = `-${formatCurrency(metrics.totalFee)}`;
+                    if (el.previewBuyFeeTag) el.previewBuyFeeTag.textContent = '手動覆寫總手續費';
+                    if (el.previewSellFee) el.previewSellFee.textContent = '$0';
+                    if (el.previewSellFeeTag) el.previewSellFeeTag.textContent = '已合併於總手續費';
+                } else {
+                    if (el.previewBuyFee) el.previewBuyFee.textContent = `-${formatCurrency(metrics.buyFee)}`;
+                    if (el.previewBuyFeeTag) el.previewBuyFeeTag.textContent = buyTag;
+                    if (el.previewSellFee) el.previewSellFee.textContent = `-${formatCurrency(metrics.sellFee)}`;
+                    if (el.previewSellFeeTag) el.previewSellFeeTag.textContent = sellTag;
+                }
+
+                if (el.previewTax) el.previewTax.textContent = `-${formatCurrency(metrics.tax)}`;
+                if (el.previewTotalCost) el.previewTotalCost.textContent = `-${formatCurrency(metrics.totalCost)}`;
+                if (el.previewBreakeven) {
+                    el.previewBreakeven.textContent = metrics.breakevenPrice !== null ? `${metrics.breakevenPrice.toFixed(2)} 元` : '--';
+                }
+
+                const darkProfitClass = getProfitClass(metrics.netProfit, true);
+                if (el.previewNetProfit) {
+                    el.previewNetProfit.textContent = formatCurrency(metrics.netProfit, true);
+                    el.previewNetProfit.className = `preview-net font-mono ${darkProfitClass}`;
+                }
+
+                if (el.previewRoi) {
+                    const roiSign = metrics.roi > 0 ? '+' : '';
+                    el.previewRoi.textContent = `${roiSign}${metrics.roi.toFixed(2)}%`;
+                    el.previewRoi.className = `font-mono ${darkProfitClass}`;
+                }
+            }
+
+            /* ======================================================================
+               股票歷史記憶下拉選單
+               ====================================================================== */
+            function loadStockHistory() {
+                try {
+                    const raw = safeGetStorage(STORAGE_KEY_HISTORY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) stockHistory = parsed;
+                    }
+                    trades.forEach(t => {
+                        const name = String(t.stockName || '').trim();
+                        if (name && !stockHistory.includes(name)) stockHistory.push(name);
+                    });
+                } catch (e) {
+                    stockHistory = [];
+                }
+            }
+
+            function saveStockHistory() {
+                safeSetStorage(STORAGE_KEY_HISTORY, JSON.stringify(stockHistory.slice(0, 100)));
+            }
+
+            function addStockToHistory(name) {
+                const trimmed = String(name || '').trim();
+                if (!trimmed) return;
+                stockHistory = [trimmed, ...stockHistory.filter(item => item !== trimmed)];
+                saveStockHistory();
+            }
+
+            function removeStockFromHistory(name) {
+                stockHistory = stockHistory.filter(item => item !== name);
+                saveStockHistory();
+                renderHistoryDropdown(el.stockName ? el.stockName.value : '');
+                showToast(`已移除歷史記憶「${name}」`);
+            }
+
+            function closeHistoryDropdown() {
+                if (el.stockHistoryDropdown) el.stockHistoryDropdown.classList.add('hidden');
+                filteredHistory = [];
+                activeHistoryIndex = -1;
+            }
+
+            function highlightKeyword(text, keyword) {
+                const safeText = escapeHtml(text);
+                if (!keyword) return safeText;
+                const escapedKw = escapeHtml(keyword).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(`(${escapedKw})`, 'ig');
+                return safeText.replace(regex, '<mark>$1</mark>');
+            }
+
+            function renderHistoryDropdown(query) {
+                if (!el.stockHistoryDropdown) return;
+                const kw = (query || '').trim();
+                const lowerKw = kw.toLowerCase();
+
+                const matches = kw
+                    ? stockHistory.filter(item => item.toLowerCase().includes(lowerKw))
+                    : stockHistory.slice(0, 12);
+
+                filteredHistory = matches.slice(0, 15);
+                activeHistoryIndex = -1;
+
+                if (filteredHistory.length === 0) {
+                    closeHistoryDropdown();
+                    return;
+                }
+
+                el.stockHistoryDropdown.innerHTML = filteredHistory.map((item, idx) => `
+                    <div role="option" data-idx="${idx}" class="history-option">
+                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${highlightKeyword(item, kw)}</span>
+                        <button type="button" data-remove-idx="${idx}" class="history-remove-btn" title="移除此歷史項目">×</button>
+                    </div>
+                `).join('');
+
+                el.stockHistoryDropdown.classList.remove('hidden');
+            }
+
+            function updateActiveHistoryHighlight() {
+                if (!el.stockHistoryDropdown) return;
+                const items = el.stockHistoryDropdown.querySelectorAll('.history-option');
+                items.forEach((node, idx) => {
+                    if (idx === activeHistoryIndex) {
+                        node.classList.add('active');
+                        node.scrollIntoView({ block: 'nearest' });
+                    } else {
+                        node.classList.remove('active');
+                    }
+                });
+            }
+
+            /* ======================================================================
+               偏好設定與交易紀錄持久化
+               ====================================================================== */
+            function savePrefs() {
+                safeSetStorage(STORAGE_KEY_PREFS, JSON.stringify({
+                    feeRate: el.feeRate ? el.feeRate.value : DEFAULT_FEE_RATE_PCT,
+                    feeDiscount: el.feeDiscount ? el.feeDiscount.value : DEFAULT_FEE_DISCOUNT,
+                    minFee: el.minFee ? el.minFee.value : 20,
+                    autoMinFeeMode: autoMinFeeMode
+                }));
+            }
+
+            function loadPrefs() {
+                try {
+                    const raw = safeGetStorage(STORAGE_KEY_PREFS);
+                    if (!raw) return;
+                    const prefs = JSON.parse(raw);
+                    if (prefs.feeRate !== undefined && prefs.feeRate !== '' && el.feeRate) el.feeRate.value = prefs.feeRate;
+                    if (prefs.feeDiscount !== undefined && prefs.feeDiscount !== '' && el.feeDiscount) el.feeDiscount.value = prefs.feeDiscount;
+                    if (prefs.autoMinFeeMode !== undefined) {
+                        autoMinFeeMode = Boolean(prefs.autoMinFeeMode);
+                        if (el.autoMinFeeToggle) el.autoMinFeeToggle.checked = autoMinFeeMode;
+                    }
+                    if (!autoMinFeeMode && prefs.minFee !== undefined && prefs.minFee !== '' && el.minFee) {
+                        el.minFee.value = prefs.minFee;
+                    }
+                } catch (e) {
+                    // 忽略損壞的偏好設定
+                }
+            }
+
+            function saveTrades() {
+                const ok = safeSetStorage(STORAGE_KEY_TRADES, JSON.stringify(trades));
+                if (!ok) {
+                    showToast('本機儲存受限，目前僅暫存於此頁面');
+                }
+            }
+
+            function loadTrades() {
+                try {
+                    const raw = safeGetStorage(STORAGE_KEY_TRADES);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) trades = parsed;
+                    }
+                } catch (e) {
+                    trades = [];
+                }
+            }
+
+            function getFilteredTrades() {
+                const keyword = (el.filterSearch ? el.filterSearch.value : '').trim().toLowerCase();
+                const month = el.filterMonth ? el.filterMonth.value : '';
+
+                return trades
+                    .filter(t => {
+                        const matchKeyword = !keyword ||
+                            String(t.stockName || '').toLowerCase().includes(keyword) ||
+                            String(t.note || '').toLowerCase().includes(keyword);
+                        const matchMonth = !month || String(t.tradeDate || '').startsWith(month);
+                        return matchKeyword && matchMonth;
+                    })
+                    .sort((a, b) => {
+                        if (b.tradeDate !== a.tradeDate) return String(b.tradeDate).localeCompare(String(a.tradeDate));
+                        return (b.updatedAt || 0) - (a.updatedAt || 0);
+                    });
+            }
+
+            /* ======================================================================
+               每日損益總結統計（當日 > 1 筆可點擊展開每筆明細）
+               ====================================================================== */
+            window.__toggleDailyDetail = function (date) {
+                if (expandedDailyDates.has(date)) {
+                    expandedDailyDates.delete(date);
+                } else {
+                    expandedDailyDates.add(date);
+                }
+                renderDailySummary(getFilteredTrades());
+            };
+
+            function buildDailyTradeDetailItemHtml(t) {
+                const profitColor = getProfitClass(t.netProfit, false);
+                const roiVal = parseNum(t.roi, 0);
+                const roiSign = roiVal > 0 ? '+' : '';
+                const taxPct = `${(parseNum(t.taxRate, 0) * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
+                const feeTag = t.isManualFee ? '手動' : `${parseNum(t.feeDiscount, DEFAULT_FEE_DISCOUNT)}折`;
+
+                return `
+                    <div class="daily-detail-item">
+                        <div class="card-top-row">
+                            <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">${escapeHtml(t.stockName)}</div>
+                            <div style="text-align: right; flex-shrink: 0;">
+                                <span class="font-mono ${profitColor}" style="font-weight: 700; font-size: 14px;">${formatCurrency(t.netProfit, true)}</span>
+                                <span class="font-mono ${profitColor}" style="font-weight: 600; font-size: 12px; margin-left: 6px;">(${roiSign}${roiVal.toFixed(2)}%)</span>
+                            </div>
+                        </div>
+                        <div class="daily-detail-grid">
+                            <div>
+                                <div class="info-label">買進 / 賣出價</div>
+                                <div class="info-val font-mono">${parseNum(t.buyPrice, 0)} / ${parseNum(t.sellPrice, 0)}</div>
+                            </div>
+                            <div>
+                                <div class="info-label">成交股數</div>
+                                <div class="info-val font-mono">${parseNum(t.shares, 0).toLocaleString('zh-TW')} 股</div>
+                            </div>
+                            <div>
+                                <div class="info-label">總手續費 (${feeTag})</div>
+                                <div class="info-val font-mono">${formatCurrency(t.totalFee)}</div>
+                            </div>
+                            <div>
+                                <div class="info-label">證交稅 (${taxPct})</div>
+                                <div class="info-val font-mono">${formatCurrency(t.tax)}</div>
+                            </div>
+                        </div>
+                        ${t.note ? `<div class="note-box">備註：${escapeHtml(t.note)}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            function renderDailySummary(filtered) {
+                if (!el.dailySummaryTableBody || !el.dailySummaryCardList) return;
+
+                if (filtered.length === 0) {
+                    if (el.dailyCountBadge) el.dailyCountBadge.textContent = '0 個交易日';
+                    el.dailySummaryTableBody.innerHTML = '';
+                    el.dailySummaryCardList.innerHTML = '';
+                    if (el.dailyEmptyState) el.dailyEmptyState.classList.remove('hidden');
+                    return;
+                }
+
+                const dayMap = new Map();
+                filtered.forEach(t => {
+                    const date = t.tradeDate || '未知日期';
+                    if (!dayMap.has(date)) {
+                        dayMap.set(date, {
+                            date,
+                            count: 0,
+                            wins: 0,
+                            totalFee: 0,
+                            totalTax: 0,
+                            netProfit: 0,
+                            trades: []
+                        });
+                    }
+                    const d = dayMap.get(date);
+                    d.count += 1;
+                    if (parseNum(t.netProfit, 0) > 0) d.wins += 1;
+                    d.totalFee += parseNum(t.totalFee, 0);
+                    d.totalTax += parseNum(t.tax, 0);
+                    d.netProfit += parseNum(t.netProfit, 0);
+                    d.trades.push(t);
+                });
+
+                const dailyList = Array.from(dayMap.values()).sort((a, b) => b.date.localeCompare(a.date));
+
+                if (el.dailyCountBadge) el.dailyCountBadge.textContent = `${dailyList.length} 個交易日`;
+                if (el.dailyEmptyState) el.dailyEmptyState.classList.add('hidden');
+
+                // 桌機表格
+                el.dailySummaryTableBody.innerHTML = dailyList.map(d => {
+                    const winRate = d.count > 0 ? (d.wins / d.count) * 100 : 0;
+                    const profitColor = getProfitClass(d.netProfit, false);
+                    const totalCost = d.totalFee + d.totalTax;
+                    const isExpandable = d.trades.length > 1;
+                    const isExpanded = isExpandable && expandedDailyDates.has(d.date);
+                    const safeDate = escapeHtml(d.date);
+
+                    const expandBadge = isExpandable
+                        ? `<span class="expand-badge ${isExpanded ? 'open' : ''}">
+                               <span>${isExpanded ? '點擊收合' : '點擊展開明細'}</span>
+                               <svg class="chevron-icon ${isExpanded ? 'rotated' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                               </svg>
+                           </span>`
+                        : '';
+
+                    const summaryRow = `
+                        <tr ${isExpandable ? `onclick="window.__toggleDailyDetail('${safeDate}')"` : ''} class="${isExpandable ? 'daily-row-clickable' : ''}">
+                            <td class="font-mono" style="font-weight: 700; white-space: nowrap;">
+                                <span>${safeDate}</span>${expandBadge}
+                            </td>
+                            <td class="text-right font-mono" style="color: #475569;">${d.wins} 勝 / ${d.count} 筆</td>
+                            <td class="text-right font-mono" style="color: #334155;">${winRate.toFixed(1)}%</td>
+                            <td class="text-right" style="white-space: nowrap;">
+                                <div class="font-mono" style="color: var(--amber-600); font-weight: 600;">${formatCurrency(totalCost)}</div>
+                                <div style="font-size: 11px; color: var(--text-light);">費 ${formatCurrency(d.totalFee)}・稅 ${formatCurrency(d.totalTax)}</div>
+                            </td>
+                            <td class="text-right font-mono ${profitColor}" style="font-weight: 700; font-size: 15px;">
+                                ${formatCurrency(d.netProfit, true)}
+                            </td>
+                        </tr>
+                    `;
+
+                    if (!isExpandable) return summaryRow;
+
+                    const detailRow = `
+                        <tr class="daily-detail-row ${isExpanded ? '' : 'hidden'}">
+                            <td colspan="5" style="padding: 14px 16px;">
+                                <div class="daily-detail-list">
+                                    ${d.trades.map(buildDailyTradeDetailItemHtml).join('')}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    return summaryRow + detailRow;
+                }).join('');
+
+                // 手機卡片
+                el.dailySummaryCardList.innerHTML = dailyList.map(d => {
+                    const winRate = d.count > 0 ? (d.wins / d.count) * 100 : 0;
+                    const profitColor = getProfitClass(d.netProfit, false);
+                    const totalCost = d.totalFee + d.totalTax;
+                    const isExpandable = d.trades.length > 1;
+                    const isExpanded = isExpandable && expandedDailyDates.has(d.date);
+                    const safeDate = escapeHtml(d.date);
+
+                    const expandBadge = isExpandable
+                        ? `<div class="expand-badge ${isExpanded ? 'open' : ''}" style="margin-left: 0; margin-top: 6px;">
+                               <span>${isExpanded ? '點擊收合' : '點擊展開明細'}</span>
+                               <svg class="chevron-icon ${isExpanded ? 'rotated' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                               </svg>
+                           </div>`
+                        : '';
+
+                    const detailContainer = isExpandable
+                        ? `<div class="daily-mobile-details ${isExpanded ? '' : 'hidden'}">
+                               <div class="daily-detail-list">
+                                   ${d.trades.map(buildDailyTradeDetailItemHtml).join('')}
+                               </div>
+                           </div>`
+                        : '';
+
+                    return `
+                        <div class="daily-mobile-card">
+                            <div ${isExpandable ? `onclick="window.__toggleDailyDetail('${safeDate}')"` : ''} class="daily-mobile-head ${isExpandable ? 'daily-row-clickable' : ''}">
+                                <div>
+                                    <div class="font-mono" style="font-weight: 700; font-size: 15px; color: var(--text-main);">${safeDate}</div>
+                                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+                                        ${d.wins} 勝 / ${d.count} 筆 &nbsp;|&nbsp; 勝率 ${winRate.toFixed(1)}%
+                                    </div>
+                                    <div style="font-size: 11px; color: var(--text-light); margin-top: 2px;">
+                                        總成本 ${formatCurrency(totalCost)}（費 ${formatCurrency(d.totalFee)}・稅 ${formatCurrency(d.totalTax)}）
+                                    </div>
+                                    ${expandBadge}
+                                </div>
+                                <div style="text-align: right; flex-shrink: 0;">
+                                    <div style="font-size: 11px; color: var(--text-light); margin-bottom: 2px;">當日淨損益</div>
+                                    <div class="font-mono ${profitColor}" style="font-size: 18px; font-weight: 700;">${formatCurrency(d.netProfit, true)}</div>
+                                </div>
+                            </div>
+                            ${detailContainer}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            /* ======================================================================
+               渲染頂部單卡統計、歷史清單與每日統計
+               ====================================================================== */
+            function renderAll() {
+                const filtered = getFilteredTrades();
+                const hasFilter = Boolean(
+                    (el.filterSearch && el.filterSearch.value.trim()) ||
+                    (el.filterMonth && el.filterMonth.value)
+                );
+
+                if (el.btnClearFilter) el.btnClearFilter.classList.toggle('hidden', !hasFilter);
+                if (el.listCountBadge) el.listCountBadge.textContent = `${filtered.length} 筆`;
+                if (el.statFilterHint) el.statFilterHint.textContent = hasFilter ? '篩選結果' : '全部紀錄';
+
+                let totalProfit = 0;
+                filtered.forEach(t => {
+                    totalProfit += parseNum(t.netProfit, 0);
+                });
+
+                if (el.statTotalProfit) {
+                    el.statTotalProfit.textContent = formatCurrency(totalProfit, true);
+                    el.statTotalProfit.className = `summary-value font-mono ${getProfitClass(totalProfit, false)}`;
+                }
+
+                renderDailySummary(filtered);
+
+                if (filtered.length === 0) {
+                    if (el.tradeTableBody) el.tradeTableBody.innerHTML = '';
+                    if (el.tradeCardList) el.tradeCardList.innerHTML = '';
+                    if (el.emptyState) el.emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                if (el.emptyState) el.emptyState.classList.add('hidden');
+
+                // 桌機表格
+                if (el.tradeTableBody) {
+                    el.tradeTableBody.innerHTML = filtered.map(t => {
+                        const profitColor = getProfitClass(t.netProfit, false);
+                        const roiVal = parseNum(t.roi, 0);
+                        const roiSign = roiVal > 0 ? '+' : '';
+                        const taxPct = `${(parseNum(t.taxRate, 0) * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
+                        const feeSub = t.isManualFee
+                            ? '<span class="fee-badge manual" style="font-size:10px;">手動</span>'
+                            : `<span style="font-size:11px; color:var(--text-light);">${parseNum(t.feeDiscount, DEFAULT_FEE_DISCOUNT)}折</span>`;
+
+                        return `
+                            <tr>
+                                <td class="font-mono" style="font-size:12px; color:#475569; white-space:nowrap;">${escapeHtml(t.tradeDate)}</td>
+                                <td>
+                                    <div style="font-weight:700; color:var(--text-main);">${escapeHtml(t.stockName)}</div>
+                                    ${t.note ? `<div style="font-size:12px; color:var(--text-light); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(t.note)}">${escapeHtml(t.note)}</div>` : ''}
+                                </td>
+                                <td class="text-right font-mono" style="white-space:nowrap;">
+                                    <div>買 ${parseNum(t.buyPrice, 0)}</div>
+                                    <div style="font-size:12px; color:var(--text-muted);">賣 ${parseNum(t.sellPrice, 0)}</div>
+                                </td>
+                                <td class="text-right font-mono" style="white-space:nowrap;">${parseNum(t.shares, 0).toLocaleString('zh-TW')}</td>
+                                <td class="text-right" style="white-space:nowrap;">
+                                    <div class="font-mono">${formatCurrency(t.totalFee)}</div>
+                                    <div>${feeSub}</div>
+                                </td>
+                                <td class="text-right" style="white-space:nowrap;">
+                                    <div class="font-mono">${formatCurrency(t.tax)}</div>
+                                    <div style="font-size:11px; color:var(--text-light);">${taxPct}</div>
+                                </td>
+                                <td class="text-right" style="white-space:nowrap;">
+                                    <div class="font-mono ${profitColor}" style="font-weight:700;">${formatCurrency(t.netProfit, true)}</div>
+                                    <div class="font-mono ${profitColor}" style="font-size:12px; font-weight:600;">${roiSign}${roiVal.toFixed(2)}%</div>
+                                </td>
+                                <td class="text-center" style="white-space:nowrap;">
+                                    <button type="button" onclick="window.__editTrade('${escapeHtml(t.id)}')" class="icon-btn" title="編輯">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </button>
+                                    <button type="button" onclick="window.__askDeleteTrade('${escapeHtml(t.id)}')" class="icon-btn danger" title="刪除">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                // 手機卡片清單
+                if (el.tradeCardList) {
+                    el.tradeCardList.innerHTML = filtered.map(t => {
+                        const profitColor = getProfitClass(t.netProfit, false);
+                        const roiVal = parseNum(t.roi, 0);
+                        const roiSign = roiVal > 0 ? '+' : '';
+                        const taxPct = `${(parseNum(t.taxRate, 0) * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
+                        const feeTag = t.isManualFee ? '手動' : `${parseNum(t.feeDiscount, DEFAULT_FEE_DISCOUNT)}折`;
+
+                        return `
+                            <div class="mobile-trade-card">
+                                <div class="card-top-row">
+                                    <div>
+                                        <div class="font-mono" style="font-size:12px; color:var(--text-light);">${escapeHtml(t.tradeDate)}</div>
+                                        <div style="font-size:16px; font-weight:700; color:var(--text-main);">${escapeHtml(t.stockName)}</div>
+                                    </div>
+                                    <div style="text-align:right;">
+                                        <div class="font-mono ${profitColor}" style="font-size:16px; font-weight:700;">${formatCurrency(t.netProfit, true)}</div>
+                                        <div class="font-mono ${profitColor}" style="font-size:12px; font-weight:600;">${roiSign}${roiVal.toFixed(2)}%</div>
+                                    </div>
+                                </div>
+
+                                <div class="info-grid">
+                                    <div>
+                                        <div class="info-label">買進 / 賣出價</div>
+                                        <div class="info-val font-mono">${parseNum(t.buyPrice, 0)} / ${parseNum(t.sellPrice, 0)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="info-label">成交股數</div>
+                                        <div class="info-val font-mono">${parseNum(t.shares, 0).toLocaleString('zh-TW')} 股</div>
+                                    </div>
+                                    <div>
+                                        <div class="info-label">總手續費 (${feeTag})</div>
+                                        <div class="info-val font-mono">${formatCurrency(t.totalFee)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="info-label">證交稅 (${taxPct})</div>
+                                        <div class="info-val font-mono">${formatCurrency(t.tax)}</div>
+                                    </div>
+                                </div>
+
+                                ${t.note ? `<div class="note-box">備註：${escapeHtml(t.note)}</div>` : ''}
+
+                                <div class="card-actions">
+                                    <button type="button" onclick="window.__editTrade('${escapeHtml(t.id)}')" class="btn btn-sm btn-sm-neutral">編輯</button>
+                                    <button type="button" onclick="window.__askDeleteTrade('${escapeHtml(t.id)}')" class="btn btn-sm btn-sm-danger">刪除</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            /* ======================================================================
+               表單重置、編輯與刪除
+               ====================================================================== */
+            function resetForm() {
+                if (el.editId) el.editId.value = '';
+                if (el.formModeBadge) {
+                    el.formModeBadge.textContent = '新增紀錄';
+                    el.formModeBadge.classList.remove('editing');
+                }
+                if (el.formTitle) el.formTitle.textContent = '單筆買賣交易登錄';
+                if (el.btnSubmitText) el.btnSubmitText.textContent = '儲存交易紀錄';
+                if (el.btnCancelEdit) el.btnCancelEdit.classList.add('hidden');
+
+                if (el.tradeDate) el.tradeDate.value = getTodayDateString();
+                if (el.stockName) el.stockName.value = '';
+                if (el.buyPrice) el.buyPrice.value = '';
+                if (el.sellPrice) el.sellPrice.value = '';
+                if (el.shares) el.shares.value = '1000';
+                if (el.note) el.note.value = '';
+
+                isManualFee = false;
+                syncMinFeeByShares();
+                closeHistoryDropdown();
+                updateFeeModeUI();
+                updatePreview();
+            }
+
+            window.__editTrade = function (id) {
+                const target = trades.find(t => t.id === id);
+                if (!target) return;
+
+                if (el.editId) el.editId.value = target.id;
+                if (el.formModeBadge) {
+                    el.formModeBadge.textContent = '編輯模式';
+                    el.formModeBadge.classList.add('editing');
+                }
+                if (el.formTitle) el.formTitle.textContent = `編輯：${target.stockName}`;
+                if (el.btnSubmitText) el.btnSubmitText.textContent = '更新紀錄';
+                if (el.btnCancelEdit) el.btnCancelEdit.classList.remove('hidden');
+
+                if (el.tradeDate) el.tradeDate.value = target.tradeDate;
+                if (el.stockName) el.stockName.value = target.stockName;
+                if (el.buyPrice) el.buyPrice.value = target.buyPrice;
+                if (el.sellPrice) el.sellPrice.value = target.sellPrice;
+                if (el.shares) el.shares.value = target.shares;
+                if (el.feeRate) el.feeRate.value = target.feeRate !== undefined ? target.feeRate : DEFAULT_FEE_RATE_PCT;
+                if (el.feeDiscount) el.feeDiscount.value = target.feeDiscount;
+                if (el.minFee) el.minFee.value = target.minFee;
+                if (el.taxRate) el.taxRate.value = String(target.taxRate);
+                if (el.note) el.note.value = target.note || '';
+
+                isManualFee = Boolean(target.isManualFee);
+                if (isManualFee && el.totalFeeInput) {
+                    el.totalFeeInput.value = target.totalFee;
+                }
+                closeHistoryDropdown();
+                updateFeeModeUI();
+                updatePreview();
+
+                if (el.formSection) el.formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+
+            window.__askDeleteTrade = function (id) {
+                const target = trades.find(t => t.id === id);
+                if (!target) return;
+                pendingDeleteId = id;
+                if (el.deleteModalDesc) {
+                    el.deleteModalDesc.textContent = `確定要刪除「${target.tradeDate} ${target.stockName}」的交易紀錄嗎？刪除後將無法復原。`;
+                }
+                if (el.deleteModal) el.deleteModal.classList.remove('hidden');
+            };
+
+            /* ======================================================================
+               CSV 匯出與匯入（UTF-8 BOM）
+               ====================================================================== */
+            function formatDateTimeNow() {
+                const now = new Date();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                return `${m}/${d} ${hh}:${mm}`;
+            }
+
+            function saveLastBackupTime() {
+                const ts = formatDateTimeNow();
+                safeSetStorage(STORAGE_KEY_BACKUP, ts);
+                if (el.lastBackupLabel) el.lastBackupLabel.textContent = `最後備份：${ts}`;
+            }
+
+            function loadLastBackupTime() {
+                const ts = safeGetStorage(STORAGE_KEY_BACKUP);
+                if (el.lastBackupLabel) {
+                    el.lastBackupLabel.textContent = ts ? `最後備份：${ts}` : '尚未備份';
+                }
+            }
+
+            function exportToCsv() {
+                if (trades.length === 0) {
+                    showToast('目前沒有可匯出的交易紀錄');
+                    return;
+                }
+
+                const headers = [
+                    '交易日期', '股票代碼/名稱', '買進價格', '賣出價格', '成交股數',
+                    '交易手續費率(%)', '手續費折數', '最低手續費', '證交稅率', '總手續費',
+                    '手續費手動覆寫', '證交稅', '淨損益金額', '報酬率(%)', '備註'
+                ];
+
+                const escapeCsvCell = (val) => {
+                    const str = String(val ?? '');
+                    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+                        return `"${str.replace(/"/g, '""')}"`;
+                    }
+                    return str;
+                };
+
+                const rows = trades.map(t => [
+                    t.tradeDate,
+                    t.stockName,
+                    t.buyPrice,
+                    t.sellPrice,
+                    t.shares,
+                    t.feeRate !== undefined ? t.feeRate : DEFAULT_FEE_RATE_PCT,
+                    t.feeDiscount,
+                    t.minFee,
+                    t.taxRate,
+                    t.totalFee,
+                    t.isManualFee ? '是' : '否',
+                    t.tax,
+                    t.netProfit,
+                    parseNum(t.roi, 0).toFixed(2),
+                    t.note || ''
+                ].map(escapeCsvCell).join(','));
+
+                const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `台股損益記帳_${getTodayDateString()}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                saveLastBackupTime();
+                showToast(`已匯出 ${trades.length} 筆紀錄至 CSV`);
+            }
+
+            function parseCsvLine(line) {
+                const cells = [];
+                let current = '';
+                let inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (inQuotes) {
+                        if (ch === '"' && line[i + 1] === '"') {
+                            current += '"';
+                            i++;
+                        } else if (ch === '"') {
+                            inQuotes = false;
+                        } else {
+                            current += ch;
+                        }
+                    } else {
+                        if (ch === '"') {
+                            inQuotes = true;
+                        } else if (ch === ',') {
+                            cells.push(current.trim());
+                            current = '';
+                        } else {
+                            current += ch;
+                        }
+                    }
+                }
+                cells.push(current.trim());
+                return cells;
+            }
+
+            function handleCsvFile(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const text = String(e.target.result || '').replace(/^\uFEFF/, '');
+                    const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+                    if (lines.length <= 1) {
+                        showToast('CSV 檔案沒有可匯入的資料');
+                        return;
+                    }
+
+                    const parsed = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = parseCsvLine(lines[i]);
+                        if (cols.length < 5) continue;
+
+                        const tradeDate = cols[0] || getTodayDateString();
+                        const stockName = cols[1] || '';
+                        const buyPrice = parseNum(cols[2], 0);
+                        const sellPrice = parseNum(cols[3], 0);
+                        const shares = Math.floor(parseNum(cols[4], 0));
+                        const feeRate = cols[5] !== undefined && cols[5] !== '' ? parseNum(cols[5], DEFAULT_FEE_RATE_PCT) : DEFAULT_FEE_RATE_PCT;
+                        const feeDiscount = cols[6] !== undefined && cols[6] !== '' ? parseNum(cols[6], DEFAULT_FEE_DISCOUNT) : DEFAULT_FEE_DISCOUNT;
+                        const minFee = cols[7] !== undefined && cols[7] !== '' ? parseNum(cols[7], 20) : (shares < 1000 ? 1 : 20);
+                        const taxRate = cols[8] !== undefined && cols[8] !== '' ? parseNum(cols[8], 0.003) : 0.003;
+                        const manualFeeVal = parseNum(cols[9], 0);
+                        const isManual = cols[10] === '是' || cols[10] === 'true';
+                        const note = cols[14] || '';
+
+                        if (!stockName || shares <= 0) continue;
+
+                        const m = calculateTradeMetrics({
+                            buyPrice, sellPrice, shares,
+                            feeRatePct: feeRate, feeDiscount, minFee, taxRate,
+                            manualFee: manualFeeVal, isManual
+                        });
+
+                        parsed.push({
+                            id: `imp_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+                            tradeDate, stockName, buyPrice, sellPrice, shares,
+                            feeRate, feeDiscount, minFee, taxRate,
+                            totalFee: m.totalFee,
+                            isManualFee: isManual,
+                            tax: m.tax,
+                            netProfit: m.netProfit,
+                            roi: m.roi,
+                            note,
+                            updatedAt: Date.now() - i
+                        });
+                    }
+
+                    if (parsed.length === 0) {
+                        showToast('未能解析出有效的交易紀錄');
+                        return;
+                    }
+
+                    pendingImportTrades = parsed;
+                    if (el.importModalDesc) {
+                        el.importModalDesc.textContent = `已成功讀取 ${parsed.length} 筆交易紀錄，請選擇匯入方式：`;
+                    }
+                    if (el.importModal) el.importModal.classList.remove('hidden');
+                };
+                reader.readAsText(file, 'UTF-8');
+            }
+
+            /* ======================================================================
+               事件綁定（優先執行，確保互動絕不失效）
+               ====================================================================== */
+            function bindEvents() {
+                // 1. 數值與稅率即時試算
+                [el.buyPrice, el.sellPrice, el.taxRate].forEach(node => {
+                    if (!node) return;
+                    node.addEventListener('input', updatePreview);
+                    node.addEventListener('change', updatePreview);
+                });
+
+                // 2. 股數變動：同步低消與試算
+                if (el.shares) {
+                    const onSharesChange = () => {
+                        syncMinFeeByShares();
+                        updatePreview();
+                    };
+                    el.shares.addEventListener('input', onSharesChange);
+                    el.shares.addEventListener('change', onSharesChange);
+                }
+
+                // 3. 費率與折數變動
+                [el.feeRate, el.feeDiscount].forEach(node => {
+                    if (!node) return;
+                    const onFeeParamChange = () => {
+                        savePrefs();
+                        updatePreview();
+                    };
+                    node.addEventListener('input', onFeeParamChange);
+                    node.addEventListener('change', onFeeParamChange);
+                });
+
+                // 4. 最低手續費與自動切換核取方塊
+                if (el.minFee) {
+                    const onMinFeeChange = () => {
+                        autoMinFeeMode = false;
+                        if (el.autoMinFeeToggle) el.autoMinFeeToggle.checked = false;
+                        savePrefs();
+                        updatePreview();
+                    };
+                    el.minFee.addEventListener('input', onMinFeeChange);
+                    el.minFee.addEventListener('change', onMinFeeChange);
+                }
+
+                if (el.autoMinFeeToggle) {
+                    el.autoMinFeeToggle.addEventListener('change', () => {
+                        autoMinFeeMode = el.autoMinFeeToggle.checked;
+                        syncMinFeeByShares();
+                        savePrefs();
+                        updatePreview();
+                    });
+                }
+
+                if (el.btnResetFeeRate) {
+                    el.btnResetFeeRate.addEventListener('click', () => {
+                        if (el.feeRate) el.feeRate.value = DEFAULT_FEE_RATE_PCT;
+                        savePrefs();
+                        updatePreview();
+                    });
+                }
+
+                // 5. 快捷按鈕（股數、折數、低消）
+                document.querySelectorAll('.quick-shares-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (el.shares) el.shares.value = btn.dataset.shares;
+                        syncMinFeeByShares();
+                        updatePreview();
+                    });
+                });
+
+                document.querySelectorAll('.quick-discount-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (el.feeDiscount) el.feeDiscount.value = btn.dataset.discount;
+                        savePrefs();
+                        updatePreview();
+                    });
+                });
+
+                document.querySelectorAll('.quick-minfee-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (el.minFee) el.minFee.value = btn.dataset.minfee;
+                        autoMinFeeMode = false;
+                        if (el.autoMinFeeToggle) el.autoMinFeeToggle.checked = false;
+                        savePrefs();
+                        updatePreview();
+                    });
+                });
+
+                // 6. 總手續費手動覆寫／恢復自動
+                if (el.totalFeeInput) {
+                    el.totalFeeInput.addEventListener('input', () => {
+                        isManualFee = true;
+                        updateFeeModeUI();
+                        updatePreview();
+                    });
+                }
+
+                if (el.btnResetAutoFee) {
+                    el.btnResetAutoFee.addEventListener('click', () => {
+                        isManualFee = false;
+                        updateFeeModeUI();
+                        updatePreview();
+                    });
+                }
+
+                // 7. 股票歷史記憶下拉選單
+                if (el.stockName) {
+                    el.stockName.addEventListener('focus', () => renderHistoryDropdown(el.stockName.value));
+                    el.stockName.addEventListener('input', () => renderHistoryDropdown(el.stockName.value));
+                    el.stockName.addEventListener('keydown', (e) => {
+                        if (!el.stockHistoryDropdown || el.stockHistoryDropdown.classList.contains('hidden')) return;
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            activeHistoryIndex = Math.min(activeHistoryIndex + 1, filteredHistory.length - 1);
+                            updateActiveHistoryHighlight();
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            activeHistoryIndex = Math.max(activeHistoryIndex - 1, 0);
+                            updateActiveHistoryHighlight();
+                        } else if (e.key === 'Enter' && activeHistoryIndex >= 0) {
+                            e.preventDefault();
+                            el.stockName.value = filteredHistory[activeHistoryIndex];
+                            closeHistoryDropdown();
+                        } else if (e.key === 'Escape') {
+                            closeHistoryDropdown();
+                        }
+                    });
+                }
+
+                if (el.stockHistoryDropdown) {
+                    el.stockHistoryDropdown.addEventListener('click', (e) => {
+                        const removeBtn = e.target.closest('.history-remove-btn');
+                        if (removeBtn) {
+                            e.stopPropagation();
+                            const idx = Number(removeBtn.dataset.removeIdx);
+                            if (filteredHistory[idx]) removeStockFromHistory(filteredHistory[idx]);
+                            return;
+                        }
+                        const option = e.target.closest('.history-option');
+                        if (option) {
+                            const idx = Number(option.dataset.idx);
+                            if (filteredHistory[idx] && el.stockName) {
+                                el.stockName.value = filteredHistory[idx];
+                                closeHistoryDropdown();
+                            }
+                        }
+                    });
+                }
+
+                document.addEventListener('click', (e) => {
+                    if (el.stockHistoryWrapper && !el.stockHistoryWrapper.contains(e.target)) {
+                        closeHistoryDropdown();
+                    }
+                });
+
+                // 8. 表單送出（新增或更新）
+                if (el.tradeForm) {
+                    el.tradeForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const stockName = (el.stockName ? el.stockName.value : '').trim();
+                        const buyPrice = parseNum(el.buyPrice ? el.buyPrice.value : '', 0);
+                        const sellPrice = parseNum(el.sellPrice ? el.sellPrice.value : '', 0);
+                        const shares = Math.floor(parseNum(el.shares ? el.shares.value : '', 0));
+
+                        if (!stockName) {
+                            showToast('請輸入股票代碼或名稱');
+                            if (el.stockName) el.stockName.focus();
+                            return;
+                        }
+                        if (buyPrice <= 0 || sellPrice <= 0) {
+                            showToast('買進與賣出價格必須大於 0');
+                            return;
+                        }
+                        if (shares <= 0) {
+                            showToast('成交股數必須大於 0');
+                            return;
+                        }
+
+                        const feeRateVal = parseNum(el.feeRate ? el.feeRate.value : DEFAULT_FEE_RATE_PCT, DEFAULT_FEE_RATE_PCT);
+                        const feeDiscountVal = parseNum(el.feeDiscount ? el.feeDiscount.value : DEFAULT_FEE_DISCOUNT, DEFAULT_FEE_DISCOUNT);
+                        const minFeeVal = Math.floor(parseNum(el.minFee ? el.minFee.value : 20, 20));
+                        const taxRateVal = parseNum(el.taxRate ? el.taxRate.value : 0.003, 0.003);
+
+                        const metrics = calculateTradeMetrics({
+                            buyPrice,
+                            sellPrice,
+                            shares,
+                            feeRatePct: feeRateVal,
+                            feeDiscount: feeDiscountVal,
+                            minFee: minFeeVal,
+                            taxRate: taxRateVal,
+                            manualFee: el.totalFeeInput ? el.totalFeeInput.value : 0,
+                            isManual: isManualFee
+                        });
+
+                        const editId = el.editId ? el.editId.value : '';
+                        const record = {
+                            id: editId || `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                            tradeDate: (el.tradeDate && el.tradeDate.value) ? el.tradeDate.value : getTodayDateString(),
+                            stockName,
+                            buyPrice,
+                            sellPrice,
+                            shares,
+                            feeRate: feeRateVal,
+                            feeDiscount: feeDiscountVal,
+                            minFee: minFeeVal,
+                            taxRate: taxRateVal,
+                            totalFee: metrics.totalFee,
+                            isManualFee,
+                            tax: metrics.tax,
+                            netProfit: metrics.netProfit,
+                            roi: metrics.roi,
+                            note: (el.note ? el.note.value : '').trim(),
+                            updatedAt: Date.now()
+                        };
+
+                        if (editId) {
+                            const idx = trades.findIndex(t => t.id === editId);
+                            if (idx !== -1) trades[idx] = record;
+                            showToast('已更新交易紀錄');
+                        } else {
+                            trades.unshift(record);
+                            showToast('已儲存交易紀錄');
+                        }
+
+                        addStockToHistory(stockName);
+                        saveTrades();
+                        savePrefs();
+                        resetForm();
+                        renderAll();
+                    });
+                }
+
+                if (el.btnCancelEdit) el.btnCancelEdit.addEventListener('click', resetForm);
+
+                // 9. 篩選條件
+                if (el.filterSearch) el.filterSearch.addEventListener('input', renderAll);
+                if (el.filterMonth) el.filterMonth.addEventListener('change', renderAll);
+                if (el.btnClearFilter) {
+                    el.btnClearFilter.addEventListener('click', () => {
+                        if (el.filterSearch) el.filterSearch.value = '';
+                        if (el.filterMonth) el.filterMonth.value = '';
+                        renderAll();
+                    });
+                }
+
+                // 10. 刪除確認 Modal
+                if (el.btnCancelDelete) {
+                    el.btnCancelDelete.addEventListener('click', () => {
+                        pendingDeleteId = null;
+                        if (el.deleteModal) el.deleteModal.classList.add('hidden');
+                    });
+                }
+                if (el.btnConfirmDelete) {
+                    el.btnConfirmDelete.addEventListener('click', () => {
+                        if (pendingDeleteId) {
+                            trades = trades.filter(t => t.id !== pendingDeleteId);
+                            if (el.editId && el.editId.value === pendingDeleteId) resetForm();
+                            saveTrades();
+                            renderAll();
+                            showToast('已刪除交易紀錄');
+                        }
+                        pendingDeleteId = null;
+                        if (el.deleteModal) el.deleteModal.classList.add('hidden');
+                    });
+                }
+
+                // 11. CSV 匯出與匯入
+                if (el.btnExportCsv) el.btnExportCsv.addEventListener('click', exportToCsv);
+                if (el.inputImportCsv) {
+                    el.inputImportCsv.addEventListener('change', (e) => {
+                        const file = e.target.files && e.target.files[0];
+                        if (file) handleCsvFile(file);
+                        e.target.value = '';
+                    });
+                }
+                if (el.btnCancelImport) {
+                    el.btnCancelImport.addEventListener('click', () => {
+                        pendingImportTrades = [];
+                        if (el.importModal) el.importModal.classList.add('hidden');
+                    });
+                }
+                if (el.btnImportAppend) {
+                    el.btnImportAppend.addEventListener('click', () => {
+                        trades = [...pendingImportTrades, ...trades];
+                        pendingImportTrades.forEach(t => addStockToHistory(t.stockName));
+                        saveTrades();
+                        renderAll();
+                        showToast(`已附加 ${pendingImportTrades.length} 筆紀錄`);
+                        pendingImportTrades = [];
+                        if (el.importModal) el.importModal.classList.add('hidden');
+                    });
+                }
+                if (el.btnImportOverwrite) {
+                    el.btnImportOverwrite.addEventListener('click', () => {
+                        trades = [...pendingImportTrades];
+                        pendingImportTrades.forEach(t => addStockToHistory(t.stockName));
+                        saveTrades();
+                        resetForm();
+                        renderAll();
+                        showToast(`已覆蓋並匯入 ${pendingImportTrades.length} 筆紀錄`);
+                        pendingImportTrades = [];
+                        if (el.importModal) el.importModal.classList.add('hidden');
+                    });
+                }
+            }
+
+            /* ======================================================================
+               初始化入口
+               ====================================================================== */
+            function init() {
+                cacheDom();
+                bindEvents();       // 優先綁定所有事件，確保任何輸入立刻有反應
+                injectPwaManifest();
+                loadPrefs();
+                loadTrades();
+                loadStockHistory();
+                loadLastBackupTime();
+                resetForm();
+                renderAll();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
