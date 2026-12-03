@@ -1624,9 +1624,7 @@
                     <thead>
                         <tr>
                             <th>交易日期</th>
-                            <th class="text-right">當日筆數 / 勝場</th>
-                            <th class="text-right">當日勝率</th>
-                            <th class="text-right">當日總成本 (手續費+稅)</th>
+                            <th class="text-right">當日筆數</th>
                             <th class="text-right">當日累計淨損益</th>
                         </tr>
                     </thead>
@@ -2281,18 +2279,12 @@
                         dayMap.set(date, {
                             date,
                             count: 0,
-                            wins: 0,
-                            totalFee: 0,
-                            totalTax: 0,
                             netProfit: 0,
                             trades: []
                         });
                     }
                     const d = dayMap.get(date);
                     d.count += 1;
-                    if (parseNum(t.netProfit, 0) > 0) d.wins += 1;
-                    d.totalFee += parseNum(t.totalFee, 0);
-                    d.totalTax += parseNum(t.tax, 0);
                     d.netProfit += parseNum(t.netProfit, 0);
                     d.trades.push(t);
                 });
@@ -2304,9 +2296,7 @@
 
                 // 桌機表格
                 el.dailySummaryTableBody.innerHTML = dailyList.map(d => {
-                    const winRate = d.count > 0 ? (d.wins / d.count) * 100 : 0;
                     const profitColor = getProfitClass(d.netProfit, false);
-                    const totalCost = d.totalFee + d.totalTax;
                     const isExpandable = d.trades.length > 1;
                     const isExpanded = isExpandable && expandedDailyDates.has(d.date);
                     const safeDate = escapeHtml(d.date);
@@ -2325,12 +2315,7 @@
                             <td class="font-mono" style="font-weight: 700; white-space: nowrap;">
                                 <span>${safeDate}</span>${expandBadge}
                             </td>
-                            <td class="text-right font-mono" style="color: #475569;">${d.wins} 勝 / ${d.count} 筆</td>
-                            <td class="text-right font-mono" style="color: #334155;">${winRate.toFixed(1)}%</td>
-                            <td class="text-right" style="white-space: nowrap;">
-                                <div class="font-mono" style="color: var(--amber-600); font-weight: 600;">${formatCurrency(totalCost)}</div>
-                                <div style="font-size: 11px; color: var(--text-light);">費 ${formatCurrency(d.totalFee)}・稅 ${formatCurrency(d.totalTax)}</div>
-                            </td>
+                            <td class="text-right font-mono" style="color: #475569;">${d.count} 筆</td>
                             <td class="text-right font-mono ${profitColor}" style="font-weight: 700; font-size: 15px;">
                                 ${formatCurrency(d.netProfit, true)}
                             </td>
@@ -2341,7 +2326,7 @@
 
                     const detailRow = `
                         <tr class="daily-detail-row ${isExpanded ? '' : 'hidden'}">
-                            <td colspan="5" style="padding: 14px 16px;">
+                            <td colspan="3" style="padding: 14px 16px;">
                                 <div class="daily-detail-list">
                                     ${d.trades.map(buildDailyTradeDetailItemHtml).join('')}
                                 </div>
@@ -2353,9 +2338,7 @@
 
                 // 手機卡片
                 el.dailySummaryCardList.innerHTML = dailyList.map(d => {
-                    const winRate = d.count > 0 ? (d.wins / d.count) * 100 : 0;
                     const profitColor = getProfitClass(d.netProfit, false);
-                    const totalCost = d.totalFee + d.totalTax;
                     const isExpandable = d.trades.length > 1;
                     const isExpanded = isExpandable && expandedDailyDates.has(d.date);
                     const safeDate = escapeHtml(d.date);
@@ -2383,10 +2366,7 @@
                                 <div>
                                     <div class="font-mono" style="font-weight: 700; font-size: 15px; color: var(--text-main);">${safeDate}</div>
                                     <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
-                                        ${d.wins} 勝 / ${d.count} 筆 &nbsp;|&nbsp; 勝率 ${winRate.toFixed(1)}%
-                                    </div>
-                                    <div style="font-size: 11px; color: var(--text-light); margin-top: 2px;">
-                                        總成本 ${formatCurrency(totalCost)}（費 ${formatCurrency(d.totalFee)}・稅 ${formatCurrency(d.totalTax)}）
+                                        ${d.count} 筆
                                     </div>
                                     ${expandBadge}
                                 </div>
