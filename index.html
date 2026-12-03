@@ -18,67 +18,66 @@
 
     <style>
         /* ==========================================================================
-           基礎變數與重置（純內嵌 CSS，無外部 CDN 相依）
+           基礎變數與全域重設（零外部相依）
            ========================================================================== */
         :root {
-            --bg-body: #f8fafc;
+            --bg-page: #f8fafc;
             --bg-card: #ffffff;
             --bg-subtle: #f1f5f9;
             --bg-input: #f8fafc;
             --bg-dark: #0f172a;
-            --bg-dark-card: #1e293b;
+            --bg-dark-2: #1e293b;
             --border-color: #e2e8f0;
-            --border-dark: #334155;
-            --text-main: #1e293b;
+            --text-main: #0f172a;
             --text-muted: #64748b;
             --text-light: #94a3b8;
+
             --rose-50: #fff1f2;
             --rose-100: #ffe4e6;
             --rose-400: #fb7185;
             --rose-500: #f43f5e;
             --rose-600: #e11d48;
             --rose-700: #be123c;
+
             --emerald-50: #ecfdf5;
             --emerald-400: #34d399;
             --emerald-600: #059669;
             --emerald-700: #047857;
+
             --amber-100: #fef3c7;
             --amber-200: #fde68a;
             --amber-300: #fcd34d;
             --amber-500: #f59e0b;
             --amber-600: #d97706;
             --amber-800: #92400e;
+
             --sky-300: #7dd3fc;
+
             --radius-sm: 8px;
             --radius-md: 12px;
             --radius-lg: 16px;
             --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-            --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.18);
-            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            --shadow-md: 0 8px 20px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.18);
         }
 
         *, *::before, *::after {
             box-sizing: border-box;
         }
 
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
+        html, body {
             margin: 0;
-            padding: 0 0 64px 0;
-            background-color: var(--bg-body);
+            padding: 0;
+            background: var(--bg-page);
             color: var(--text-main);
-            font-family: var(--font-sans);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
             line-height: 1.5;
             -webkit-font-smoothing: antialiased;
         }
 
-        button, input, select, textarea {
-            font-family: inherit;
+        body {
+            min-height: 100vh;
+            padding-bottom: 56px;
         }
 
         .hidden {
@@ -86,22 +85,50 @@
         }
 
         .font-mono {
-            font-family: var(--font-mono);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
             font-variant-numeric: tabular-nums;
         }
 
-        /* 損益顏色（台股紅漲綠跌） */
-        .profit-pos { color: var(--rose-600); }
-        .profit-neg { color: var(--emerald-600); }
-        .profit-zero { color: var(--text-main); }
-        .profit-pos-dark { color: var(--rose-400); }
-        .profit-neg-dark { color: var(--emerald-400); }
-        .profit-zero-dark { color: #ffffff; }
+        /* 台股紅漲綠跌配色 */
+        .profit-pos { color: var(--rose-600) !important; }
+        .profit-neg { color: var(--emerald-600) !important; }
+        .profit-zero { color: var(--text-main) !important; }
+        .profit-pos-dark { color: var(--rose-400) !important; }
+        .profit-neg-dark { color: var(--emerald-400) !important; }
+        .profit-zero-dark { color: #ffffff !important; }
+
+        /* 通用按鈕與卡片 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid transparent;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
 
         /* ==========================================================================
            頂部導覽列
            ========================================================================== */
-        .app-header {
+        .site-header {
             position: sticky;
             top: 0;
             z-index: 30;
@@ -134,13 +161,13 @@
             width: 36px;
             height: 36px;
             border-radius: 11px;
-            background: rgba(244, 63, 94, 0.16);
-            border: 1px solid rgba(244, 63, 94, 0.35);
+            background: rgba(244, 63, 94, 0.18);
+            border: 1px solid rgba(244, 63, 94, 0.32);
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
             color: var(--rose-400);
+            flex-shrink: 0;
         }
 
         .brand-text {
@@ -158,10 +185,13 @@
         }
 
         .brand-sub {
+            display: none;
             margin: 0;
             font-size: 11px;
             color: var(--text-light);
-            display: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .header-actions {
@@ -172,39 +202,20 @@
         }
 
         .backup-label {
+            display: none;
             font-size: 11px;
             color: var(--text-light);
             margin-right: 4px;
-            display: none;
         }
 
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            border: none;
-            border-radius: var(--radius-md);
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
-            text-decoration: none;
-            user-select: none;
-        }
-
-        .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn-header-dark {
+        .btn-header-secondary {
             padding: 8px 12px;
             background: #1e293b;
             color: #e2e8f0;
-            border: 1px solid #334155;
+            border-color: #334155;
         }
 
-        .btn-header-dark:hover {
+        .btn-header-secondary:hover {
             background: #334155;
         }
 
@@ -218,8 +229,112 @@
             background: var(--rose-500);
         }
 
+        /* 雲端同步狀態圓點 */
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #94a3b8;
+            flex-shrink: 0;
+            display: inline-block;
+            transition: background-color 0.2s;
+        }
+
+        .sync-dot.offline { background: #94a3b8; }
+        .sync-dot.syncing { background: #fbbf24; animation: pulseDot 1s infinite; }
+        .sync-dot.synced  { background: #34d399; }
+        .sync-dot.error   { background: #f43f5e; }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+
+        /* 雲端同步 Modal 元件 */
+        .password-wrap {
+            position: relative;
+        }
+
+        .password-wrap .input {
+            padding-right: 52px;
+        }
+
+        .password-toggle-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 6px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .password-toggle-btn:hover {
+            background: var(--bg-subtle);
+            color: var(--text-main);
+        }
+
+        .cloud-status-box {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .cloud-status-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .cloud-btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-cloud-push {
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--bg-dark);
+            color: #ffffff;
+        }
+
+        .btn-cloud-push:hover {
+            background: #1e293b;
+        }
+
+        .btn-cloud-pull {
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--rose-600);
+            color: #ffffff;
+        }
+
+        .btn-cloud-pull:hover {
+            background: var(--rose-500);
+        }
+
+        .btn-cloud-push:disabled,
+        .btn-cloud-pull:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         /* ==========================================================================
-           主容器與卡片通用樣式
+           主容器
            ========================================================================== */
         .main-container {
             max-width: 1120px;
@@ -230,32 +345,33 @@
             gap: 20px;
         }
 
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-sm);
-            overflow: hidden;
+        /* ==========================================================================
+           一、頂部雙卡統計儀表板（累計淨損益＋平均報酬率，手機與桌面皆並排）
+           ========================================================================== */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
         }
 
-        /* ==========================================================================
-           一、頂部單卡統計儀表板（僅累計淨損益）
-           ========================================================================== */
         .summary-card {
-            padding: 20px 24px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
             gap: 8px;
         }
 
         .summary-card-head {
             display: flex;
             align-items: center;
-            gap: 10px;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
         .summary-label {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             color: var(--text-muted);
         }
@@ -273,10 +389,11 @@
         }
 
         .summary-value {
-            font-size: 30px;
+            font-size: 22px;
             font-weight: 700;
             letter-spacing: -0.02em;
             line-height: 1.2;
+            word-break: break-all;
         }
 
         /* ==========================================================================
@@ -412,6 +529,7 @@
         .textarea {
             resize: vertical;
             min-height: 64px;
+            font-family: inherit;
         }
 
         .quick-group {
@@ -1131,11 +1249,10 @@
         @media (min-width: 640px) {
             .brand-sub { display: block; }
             .row-2 { grid-template-columns: 1fr 1fr; }
-            .summary-card {
-                flex-direction: row;
-                align-items: center;
-                justify-content: space-between;
-            }
+            .summary-grid { gap: 16px; }
+            .summary-card { padding: 20px 24px; }
+            .summary-label { font-size: 14px; }
+            .summary-value { font-size: 28px; }
             .import-options { grid-template-columns: 1fr 1fr; }
             .daily-detail-grid { grid-template-columns: repeat(4, 1fr); }
         }
@@ -1147,7 +1264,6 @@
                 align-items: center;
                 justify-content: space-between;
             }
-            .search-wrap { flex: 0 0 230px; }
             .desktop-table-wrap { display: block; }
             .mobile-card-list { display: none; }
         }
@@ -1162,7 +1278,7 @@
 <body>
 
     <!-- 頂部導覽列 -->
-    <header class="app-header">
+    <header class="site-header">
         <div class="header-inner">
             <div class="brand">
                 <div class="brand-icon" aria-hidden="true">
@@ -1172,13 +1288,17 @@
                 </div>
                 <div class="brand-text">
                     <h1 class="brand-title">台股單筆損益記帳本</h1>
-                    <p class="brand-sub">單筆買賣配對・無條件捨去精算・本機離線儲存</p>
+                    <p class="brand-sub">單筆買賣配對・無條件捨去精算・雲端/本機雙向儲存</p>
                 </div>
             </div>
 
             <div class="header-actions">
                 <span id="lastBackupLabel" class="backup-label">尚未備份</span>
-                <label for="inputImportCsv" class="btn btn-header-dark">
+                <button id="btnOpenCloudModal" type="button" class="btn btn-header-secondary" title="Google 試算表雲端同步設定">
+                    <span id="cloudStatusDot" class="sync-dot offline" aria-hidden="true"></span>
+                    <span>☁️ 雲端同步</span>
+                </button>
+                <label for="inputImportCsv" class="btn btn-header-secondary">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"></path>
                     </svg>
@@ -1198,14 +1318,22 @@
 
     <main class="main-container">
 
-        <!-- 一、頂部單卡統計儀表板（僅保留累計淨損益） -->
-        <section aria-label="損益統計儀表板" class="card">
-            <div class="summary-card">
+        <!-- 一、頂部雙卡統計儀表板（累計淨損益＋平均報酬率） -->
+        <section aria-label="損益統計儀表板" class="summary-grid">
+            <div class="card summary-card">
                 <div class="summary-card-head">
                     <span class="summary-label">累計淨損益</span>
                     <span id="statFilterHint" class="pill">全部紀錄</span>
                 </div>
                 <div id="statTotalProfit" class="summary-value font-mono profit-zero">$0</div>
+            </div>
+
+            <div class="card summary-card">
+                <div class="summary-card-head">
+                    <span class="summary-label">平均報酬率</span>
+                    <span id="statAvgRoiCount" class="pill">共 0 筆</span>
+                </div>
+                <div id="statAvgRoi" class="summary-value font-mono profit-zero">0.00%</div>
             </div>
         </section>
 
@@ -1549,6 +1677,49 @@
         </div>
     </div>
 
+    <!-- Google 試算表雲端同步設定 Modal -->
+    <div id="cloudModal" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width: 460px;">
+            <h3 class="modal-title">☁️ Google 試算表雲端同步</h3>
+            <p class="modal-desc">輸入您的 Apps Script 網頁應用程式網址與自訂同步密鑰，即可跨裝置自動雙向同步。</p>
+
+            <div class="field">
+                <div class="field-head">
+                    <label for="cloudUrlInput" class="field-label">Apps Script 網頁應用程式網址</label>
+                </div>
+                <input type="url" id="cloudUrlInput" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" class="input font-mono" style="font-size: 13px;">
+            </div>
+
+            <div class="field">
+                <div class="field-head">
+                    <label for="cloudTokenInput" class="field-label">自訂同步密鑰（密碼）</label>
+                </div>
+                <div class="password-wrap">
+                    <input type="password" id="cloudTokenInput" autocomplete="off" placeholder="輸入與 Apps Script 相同的密鑰" class="input font-mono" style="font-size: 13px;">
+                    <button id="btnToggleToken" type="button" class="password-toggle-btn">顯示</button>
+                </div>
+            </div>
+
+            <div class="cloud-status-box">
+                <div class="cloud-status-line">
+                    <span id="cloudModalDot" class="sync-dot offline" aria-hidden="true"></span>
+                    <span id="cloudModalStatusText">尚未設定雲端同步（純本機模式）</span>
+                </div>
+                <div id="cloudLastSyncLabel" style="font-size: 11px; color: var(--text-light);">最後雲端同步：尚未同步</div>
+            </div>
+
+            <div class="cloud-btn-stack">
+                <button id="btnCloudPush" type="button" class="btn btn-cloud-push">將本機覆蓋上傳至雲端</button>
+                <button id="btnCloudPull" type="button" class="btn btn-cloud-pull">儲存並從雲端讀取</button>
+            </div>
+
+            <div class="modal-actions" style="justify-content: space-between; align-items: center;">
+                <button id="btnCloudClear" type="button" class="link-btn danger">清除雲端設定（改回純本機）</button>
+                <button id="btnCloseCloudModal" type="button" class="btn btn-sm btn-sm-neutral" style="padding: 8px 16px;">關閉</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast 提示訊息 -->
     <div id="toast" class="toast" role="status" aria-live="polite">
         <span id="toastText">已儲存</span>
@@ -1556,9 +1727,9 @@
 
     <script>
         /**
-         * 台股單筆損益記帳本 - 完整無錯版核心邏輯
-         * 1. 優先綁定所有事件，再載入本機資料
-         * 2. 所有 localStorage 與 PWA 操作皆以 try/catch 隔離保護
+         * 台股單筆損益記帳本 - 完整無外部相依核心邏輯
+         * - 所有 localStorage 與 PWA Manifest 皆以 try/catch 保護
+         * - 支援 document.readyState !== 'loading' 立即初始化
          */
         (function () {
             'use strict';
@@ -1567,6 +1738,7 @@
             const STORAGE_KEY_PREFS = 'tw_stock_journal_prefs_v1';
             const STORAGE_KEY_HISTORY = 'tw_stock_journal_stock_history_v1';
             const STORAGE_KEY_BACKUP = 'tw_stock_journal_last_backup_v1';
+            const STORAGE_KEY_CLOUD = 'tw_stock_journal_cloud_cfg_v1';
             const DEFAULT_FEE_RATE_PCT = 0.1425;
             const DEFAULT_FEE_DISCOUNT = 0.3;
 
@@ -1579,6 +1751,8 @@
             let pendingDeleteId = null;
             let pendingImportTrades = [];
             let toastTimer = null;
+            let cloudCfg = { url: '', token: '', lastSync: '' };
+            let isCloudSyncing = false;
             const expandedDailyDates = new Set();
 
             const el = {};
@@ -1595,11 +1769,14 @@
                     'previewBuyAmount', 'previewSellAmount', 'previewBuyFee',
                     'previewBuyFeeTag', 'previewSellFee', 'previewSellFeeTag',
                     'previewTax', 'previewTotalCost', 'previewBreakeven',
-                    'statFilterHint', 'statTotalProfit',
+                    'statFilterHint', 'statTotalProfit', 'statAvgRoi', 'statAvgRoiCount',
                     'filterSearch', 'filterMonth', 'btnClearFilter', 'listCountBadge',
                     'tradeTableBody', 'tradeCardList', 'emptyState',
                     'dailyCountBadge', 'dailySummaryTableBody', 'dailySummaryCardList', 'dailyEmptyState',
                     'lastBackupLabel', 'btnExportCsv', 'inputImportCsv',
+                    'btnOpenCloudModal', 'cloudStatusDot', 'cloudModal', 'cloudUrlInput',
+                    'cloudTokenInput', 'btnToggleToken', 'cloudModalDot', 'cloudModalStatusText',
+                    'cloudLastSyncLabel', 'btnCloudPush', 'btnCloudPull', 'btnCloudClear', 'btnCloseCloudModal',
                     'deleteModal', 'deleteModalDesc', 'btnCancelDelete', 'btnConfirmDelete',
                     'importModal', 'importModalDesc', 'btnImportAppend', 'btnImportOverwrite', 'btnCancelImport',
                     'toast', 'toastText'
@@ -1746,7 +1923,7 @@
                 const costBase = buyAmount + (params.isManual ? Math.floor(totalFee / 2) : buyFee);
                 const roi = costBase > 0 ? (netProfit / costBase) * 100 : 0;
 
-                // 保本賣出價（無條件進位至小數第 2 位）
+                // 保本賣出價（無條件進位至小數第 2 位，支援手動覆寫手續費連動）
                 let breakevenPrice = null;
                 if (buyAmount > 0 && sh > 0) {
                     const denomMin = 1 - tr;
@@ -2225,7 +2402,7 @@
             }
 
             /* ======================================================================
-               渲染頂部單卡統計、歷史清單與每日統計
+               渲染頂部雙卡統計、歷史清單與每日統計
                ====================================================================== */
             function renderAll() {
                 const filtered = getFilteredTrades();
@@ -2239,13 +2416,27 @@
                 if (el.statFilterHint) el.statFilterHint.textContent = hasFilter ? '篩選結果' : '全部紀錄';
 
                 let totalProfit = 0;
+                let totalRoi = 0;
                 filtered.forEach(t => {
                     totalProfit += parseNum(t.netProfit, 0);
+                    totalRoi += parseNum(t.roi, 0);
                 });
 
                 if (el.statTotalProfit) {
                     el.statTotalProfit.textContent = formatCurrency(totalProfit, true);
                     el.statTotalProfit.className = `summary-value font-mono ${getProfitClass(totalProfit, false)}`;
+                }
+
+                const rawAvgRoi = filtered.length > 0 ? (totalRoi / filtered.length) : 0;
+                const avgRoi = Math.abs(rawAvgRoi) < 0.005 ? 0 : rawAvgRoi;
+
+                if (el.statAvgRoiCount) {
+                    el.statAvgRoiCount.textContent = `共 ${filtered.length} 筆`;
+                }
+                if (el.statAvgRoi) {
+                    const roiSign = avgRoi > 0 ? '+' : '';
+                    el.statAvgRoi.textContent = `${roiSign}${avgRoi.toFixed(2)}%`;
+                    el.statAvgRoi.className = `summary-value font-mono ${getProfitClass(avgRoi, false)}`;
                 }
 
                 renderDailySummary(filtered);
@@ -2454,6 +2645,182 @@
                 const ts = safeGetStorage(STORAGE_KEY_BACKUP);
                 if (el.lastBackupLabel) {
                     el.lastBackupLabel.textContent = ts ? `最後備份：${ts}` : '尚未備份';
+                }
+            }
+
+            /* ======================================================================
+               Google 試算表雲端同步（Apps Script + 自訂密鑰）
+               ====================================================================== */
+            function isCloudConfigured() {
+                return Boolean(cloudCfg.url && cloudCfg.token);
+            }
+
+            function saveCloudCfg() {
+                safeSetStorage(STORAGE_KEY_CLOUD, JSON.stringify(cloudCfg));
+            }
+
+            function loadCloudCfg() {
+                try {
+                    const raw = safeGetStorage(STORAGE_KEY_CLOUD);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            cloudCfg = {
+                                url: String(parsed.url || '').trim(),
+                                token: String(parsed.token || '').trim(),
+                                lastSync: String(parsed.lastSync || '')
+                            };
+                        }
+                    }
+                } catch (e) {
+                    cloudCfg = { url: '', token: '', lastSync: '' };
+                }
+                if (isCloudConfigured()) {
+                    setCloudStatus('synced', '已設定雲端同步');
+                } else {
+                    setCloudStatus('offline', '尚未設定雲端同步（純本機模式）');
+                }
+                updateCloudLastSyncUI();
+            }
+
+            function setCloudStatus(state, text) {
+                const validState = ['offline', 'syncing', 'synced', 'error'].includes(state) ? state : 'offline';
+                if (el.cloudStatusDot) {
+                    el.cloudStatusDot.className = `sync-dot ${validState}`;
+                }
+                if (el.cloudModalDot) {
+                    el.cloudModalDot.className = `sync-dot ${validState}`;
+                }
+                if (el.cloudModalStatusText && text) {
+                    el.cloudModalStatusText.textContent = text;
+                }
+            }
+
+            function updateCloudLastSyncUI() {
+                if (el.cloudLastSyncLabel) {
+                    el.cloudLastSyncLabel.textContent = cloudCfg.lastSync
+                        ? `最後雲端同步：${cloudCfg.lastSync}`
+                        : '最後雲端同步：尚未同步';
+                }
+            }
+
+            function setCloudButtonsDisabled(disabled) {
+                if (el.btnCloudPush) el.btnCloudPush.disabled = disabled;
+                if (el.btnCloudPull) el.btnCloudPull.disabled = disabled;
+            }
+
+            function readCloudInputsAndValidate() {
+                const url = (el.cloudUrlInput ? el.cloudUrlInput.value : '').trim();
+                const token = (el.cloudTokenInput ? el.cloudTokenInput.value : '').trim();
+                if (!url) {
+                    showToast('請輸入 Apps Script 網頁應用程式網址');
+                    if (el.cloudUrlInput) el.cloudUrlInput.focus();
+                    return null;
+                }
+                if (!token) {
+                    showToast('請輸入自訂同步密鑰');
+                    if (el.cloudTokenInput) el.cloudTokenInput.focus();
+                    return null;
+                }
+                cloudCfg.url = url;
+                cloudCfg.token = token;
+                saveCloudCfg();
+                return { url, token };
+            }
+
+            async function syncPullFromCloud(isAuto) {
+                if (!isCloudConfigured() || isCloudSyncing) return false;
+                isCloudSyncing = true;
+                setCloudButtonsDisabled(true);
+                setCloudStatus('syncing', '正在從雲端讀取紀錄...');
+
+                try {
+                    const sep = cloudCfg.url.includes('?') ? '&' : '?';
+                    const requestUrl = `${cloudCfg.url}${sep}token=${encodeURIComponent(cloudCfg.token)}`;
+                    const resp = await fetch(requestUrl, {
+                        method: 'GET',
+                        redirect: 'follow'
+                    });
+
+                    if (!resp.ok) {
+                        throw new Error(`HTTP ${resp.status}`);
+                    }
+
+                    const data = await resp.json();
+                    if (!data || data.status !== 'ok' || !Array.isArray(data.trades)) {
+                        throw new Error((data && data.message) || '雲端驗證失敗或格式錯誤');
+                    }
+
+                    trades = data.trades;
+                    trades.forEach(t => {
+                        if (t && t.stockName) addStockToHistory(t.stockName);
+                    });
+                    saveTrades();
+                    renderAll();
+
+                    cloudCfg.lastSync = formatDateTimeNow();
+                    saveCloudCfg();
+                    updateCloudLastSyncUI();
+                    setCloudStatus('synced', `已從雲端同步 ${trades.length} 筆紀錄`);
+                    showToast(isAuto ? `已自動從雲端同步 ${trades.length} 筆紀錄` : `已從雲端讀取 ${trades.length} 筆紀錄`);
+                    return true;
+                } catch (err) {
+                    setCloudStatus('error', `雲端讀取失敗：${err.message || '請檢查網址與密鑰'}`);
+                    if (!isAuto) {
+                        showToast(`雲端讀取失敗：${err.message || '請檢查網址與密鑰'}`);
+                    }
+                    return false;
+                } finally {
+                    isCloudSyncing = false;
+                    setCloudButtonsDisabled(false);
+                }
+            }
+
+            async function syncPushToCloud(isAuto) {
+                if (!isCloudConfigured() || isCloudSyncing) return false;
+                isCloudSyncing = true;
+                setCloudButtonsDisabled(true);
+                setCloudStatus('syncing', '正在上傳紀錄至雲端...');
+
+                try {
+                    const resp = await fetch(cloudCfg.url, {
+                        method: 'POST',
+                        redirect: 'follow',
+                        headers: {
+                            'Content-Type': 'text/plain;charset=utf-8'
+                        },
+                        body: JSON.stringify({
+                            token: cloudCfg.token,
+                            action: 'sync',
+                            trades: trades
+                        })
+                    });
+
+                    if (!resp.ok) {
+                        throw new Error(`HTTP ${resp.status}`);
+                    }
+
+                    const data = await resp.json();
+                    if (!data || data.status !== 'ok') {
+                        throw new Error((data && data.message) || '雲端寫入驗證失敗');
+                    }
+
+                    const syncedCount = data.count !== undefined ? data.count : trades.length;
+                    cloudCfg.lastSync = formatDateTimeNow();
+                    saveCloudCfg();
+                    updateCloudLastSyncUI();
+                    setCloudStatus('synced', `已同步至雲端（共 ${syncedCount} 筆）`);
+                    if (!isAuto) {
+                        showToast(`已覆蓋上傳 ${syncedCount} 筆紀錄至雲端`);
+                    }
+                    return true;
+                } catch (err) {
+                    setCloudStatus('error', `雲端上傳失敗：${err.message || '請檢查網路或密鑰'}`);
+                    showToast(`雲端同步失敗，已暫存本機（${err.message || '網路異常'}）`);
+                    return false;
+                } finally {
+                    isCloudSyncing = false;
+                    setCloudButtonsDisabled(false);
                 }
             }
 
@@ -2835,6 +3202,7 @@
                         savePrefs();
                         resetForm();
                         renderAll();
+                        if (isCloudConfigured()) syncPushToCloud(true);
                     });
                 }
 
@@ -2866,6 +3234,7 @@
                             saveTrades();
                             renderAll();
                             showToast('已刪除交易紀錄');
+                            if (isCloudConfigured()) syncPushToCloud(true);
                         }
                         pendingDeleteId = null;
                         if (el.deleteModal) el.deleteModal.classList.add('hidden');
@@ -2896,6 +3265,7 @@
                         showToast(`已附加 ${pendingImportTrades.length} 筆紀錄`);
                         pendingImportTrades = [];
                         if (el.importModal) el.importModal.classList.add('hidden');
+                        if (isCloudConfigured()) syncPushToCloud(true);
                     });
                 }
                 if (el.btnImportOverwrite) {
@@ -2908,16 +3278,92 @@
                         showToast(`已覆蓋並匯入 ${pendingImportTrades.length} 筆紀錄`);
                         pendingImportTrades = [];
                         if (el.importModal) el.importModal.classList.add('hidden');
+                        if (isCloudConfigured()) syncPushToCloud(true);
+                    });
+                }
+
+                // 12. Google 試算表雲端同步 Modal
+                if (el.btnOpenCloudModal) {
+                    el.btnOpenCloudModal.addEventListener('click', () => {
+                        if (el.cloudUrlInput) el.cloudUrlInput.value = cloudCfg.url;
+                        if (el.cloudTokenInput) {
+                            el.cloudTokenInput.value = cloudCfg.token;
+                            el.cloudTokenInput.type = 'password';
+                        }
+                        if (el.btnToggleToken) el.btnToggleToken.textContent = '顯示';
+                        updateCloudLastSyncUI();
+                        if (el.cloudModal) el.cloudModal.classList.remove('hidden');
+                    });
+                }
+
+                if (el.btnCloseCloudModal) {
+                    el.btnCloseCloudModal.addEventListener('click', () => {
+                        if (el.cloudModal) el.cloudModal.classList.add('hidden');
+                    });
+                }
+
+                if (el.btnToggleToken && el.cloudTokenInput) {
+                    el.btnToggleToken.addEventListener('click', () => {
+                        const isHidden = el.cloudTokenInput.type === 'password';
+                        el.cloudTokenInput.type = isHidden ? 'text' : 'password';
+                        el.btnToggleToken.textContent = isHidden ? '隱藏' : '顯示';
+                    });
+                }
+
+                if (el.btnCloudPush) {
+                    el.btnCloudPush.addEventListener('click', async () => {
+                        if (!readCloudInputsAndValidate()) return;
+                        const ok = await syncPushToCloud(false);
+                        if (ok && el.cloudModal) el.cloudModal.classList.add('hidden');
+                    });
+                }
+
+                if (el.btnCloudPull) {
+                    el.btnCloudPull.addEventListener('click', async () => {
+                        if (!readCloudInputsAndValidate()) return;
+                        const ok = await syncPullFromCloud(false);
+                        if (ok && el.cloudModal) el.cloudModal.classList.add('hidden');
+                    });
+                }
+
+                if (el.btnCloudClear) {
+                    el.btnCloudClear.addEventListener('click', () => {
+                        cloudCfg = { url: '', token: '', lastSync: '' };
+                        saveCloudCfg();
+                        if (el.cloudUrlInput) el.cloudUrlInput.value = '';
+                        if (el.cloudTokenInput) el.cloudTokenInput.value = '';
+                        setCloudStatus('offline', '已清除雲端設定（純本機模式）');
+                        updateCloudLastSyncUI();
+                        showToast('已清除雲端設定，改回純本機模式');
                     });
                 }
             }
 
             /* ======================================================================
-               初始化入口
+               初始化入口（確保 DOM 已就緒時立即執行）
                ====================================================================== */
             function init() {
                 cacheDom();
-                bindEvents();       // 優先綁定所有事件，確保任何輸入立刻有反應
+                bindEvents();
+                injectPwaManifest();
+                loadPrefs();
+                loadTrades();
+                loadStockHistory();
+                loadLastBackupTime();
+                loadCloudCfg();
+                resetForm();
+                renderAll();
+                if (isCloudConfigured()) {
+                    syncPullFromCloud(true);
+                }
+            }
+
+            /* ======================================================================
+               初始化入口（確保 DOM 已就緒時立即執行）
+               ====================================================================== */
+            function init() {
+                cacheDom();
+                bindEvents();
                 injectPwaManifest();
                 loadPrefs();
                 loadTrades();
@@ -2927,10 +3373,10 @@
                 renderAll();
             }
 
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', init);
-            } else {
+            if (document.readyState !== 'loading') {
                 init();
+            } else {
+                document.addEventListener('DOMContentLoaded', init);
             }
         })();
     </script>
