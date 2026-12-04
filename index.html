@@ -693,6 +693,31 @@
             border-radius: var(--radius-sm);
         }
         .btn-cancel-edit:hover { background: #cbd5e1; }
+        /* 可折疊表單標題列 */
+.card-header.collapsible {
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s;
+}
+.card-header.collapsible:hover {
+    background: var(--bg-subtle);
+}
+.card-header.collapsible.is-collapsed {
+    border-bottom: none;
+}
+.collapse-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.collapse-chevron {
+    color: var(--text-muted);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+.card-header.collapsible.is-collapsed .collapse-chevron {
+    transform: rotate(-90deg);
+}
 
         .form-grid {
             padding: 20px;
@@ -1575,16 +1600,21 @@
             </section>
 
             <!-- 現股交易登錄表單 ＋ 右側試算 -->
-            <section id="spotFormSection" class="card">
-                <div class="card-header">
+<section id="spotFormSection" class="card">
+                <div id="spotFormHeader" class="card-header collapsible is-collapsed" role="button" tabindex="0" aria-expanded="false" aria-controls="spotTradeForm">
                     <div class="card-title-group">
                         <span id="spotFormBadge" class="badge-mode">新增紀錄</span>
                         <h2 id="spotFormTitle" class="card-title">現股單筆買賣登錄</h2>
                     </div>
-                    <button id="btnSpotCancelEdit" type="button" class="btn btn-cancel-edit hidden">取消編輯</button>
+                    <div class="collapse-right">
+                        <button id="btnSpotCancelEdit" type="button" class="btn btn-cancel-edit hidden">取消編輯</button>
+                        <svg class="collapse-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
                 </div>
 
-                <form id="spotTradeForm" class="form-grid" novalidate>
+                <form id="spotTradeForm" class="form-grid hidden" novalidate>
                     <input type="hidden" id="spotEditId" value="">
 
                     <div class="form-left">
@@ -1981,15 +2011,20 @@
 
             <!-- 資券交易登錄表單 ＋ 右側試算 -->
             <section id="marginFormSection" class="card">
-                <div class="card-header">
+                <div id="marginFormHeader" class="card-header collapsible is-collapsed" role="button" tabindex="0" aria-expanded="false" aria-controls="marginTradeForm">
                     <div class="card-title-group">
                         <span id="marginFormBadge" class="badge-mode" style="background:var(--sky-600);">新增紀錄</span>
                         <h2 id="marginFormTitle" class="card-title">融資／融券信用交易登錄</h2>
                     </div>
-                    <button id="btnMarginCancelEdit" type="button" class="btn btn-cancel-edit hidden">取消編輯</button>
+                    <div class="collapse-right">
+                        <button id="btnMarginCancelEdit" type="button" class="btn btn-cancel-edit hidden">取消編輯</button>
+                        <svg class="collapse-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
                 </div>
 
-                <form id="marginTradeForm" class="form-grid" novalidate>
+                <form id="marginTradeForm" class="form-grid hidden" novalidate>
                     <input type="hidden" id="marginEditId" value="">
 
                     <div class="form-left">
@@ -2976,6 +3011,7 @@
                 if (spotIsManualFee) $('spotTotalFeeInput').value = t.totalFee;
                 updateSpotFeeModeUI();
                 updateSpotPreview();
+                setFormCollapsed('spotFormHeader', 'spotTradeForm', false);
                 $('spotFormSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
 
@@ -3514,6 +3550,8 @@
                     $('mFormCustomInput').value = t.marginRatio !== undefined ? t.marginRatio : 60;
                 }
                 syncFormMarginRatioUI();
+                setFormCollapsed('marginFormHeader', 'marginTradeForm', false);
+```
                 $('marginFormSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
 
@@ -3941,7 +3979,36 @@
             /* ======================================================================
                事件綁定
                ====================================================================== */
+            function setFormCollapsed(headerId, formId, collapsed) {
+                const header = $(headerId);
+                const form = $(formId);
+                if (!header || !form) return;
+                header.classList.toggle('is-collapsed', collapsed);
+                header.setAttribute('aria-expanded', String(!collapsed));
+                form.classList.toggle('hidden', collapsed);
+            }
+
+            function bindCollapsibleForm(headerId, formId) {
+                const header = $(headerId);
+                const form = $(formId);
+                if (!header || !form) return;
+                const toggle = (e) => {
+                    // 避免點擊「取消編輯」按鈕時誤觸折疊
+                    if (e.target && e.target.closest('.btn-cancel-edit')) return;
+                    const willCollapse = !form.classList.contains('hidden');
+                    setFormCollapsed(headerId, formId, willCollapse);
+                };
+                header.addEventListener('click', toggle);
+                header.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggle(e);
+                    }
+                });
+            }
             function bindEvents() {
+                bindCollapsibleForm('spotFormHeader', 'spotTradeForm');
+                bindCollapsibleForm('marginFormHeader', 'marginTradeForm');
                 // 累計淨損益總和 Popover：點擊切換、桌機滑鼠移開即關、手機點擊螢幕即關、Escape 關閉
                 $('headerPnlBadge').addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -4180,6 +4247,7 @@
                     saveSpotTrades();
                     saveSpotPrefs();
                     resetSpotForm();
+                    setFormCollapsed('spotFormHeader', 'spotTradeForm', true);
                     renderAllBooks();
                     if (isCloudConfigured()) syncPushToCloud(true);
                 });
@@ -4276,6 +4344,7 @@
                     addStockHistory(d.stockName);
                     saveMarginTrades();
                     resetMarginForm();
+                    setFormCollapsed('marginFormHeader', 'marginTradeForm', true);
                     renderAllBooks();
                     if (isCloudConfigured()) syncPushToCloud(true);
                 });
