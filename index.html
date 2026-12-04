@@ -1454,6 +1454,68 @@
             .summary-grid-4 { grid-template-columns: repeat(4, 1fr); }
             .settings-body { grid-template-columns: 4fr 5fr 3fr; }
         }
+        /* ==========================================================================
+           手機版專屬標題列精簡調整（僅寬度小於 640px 生效，不影響電腦版）
+           ========================================================================== */
+        @media (max-width: 639px) {
+            .hide-mobile {
+                display: none;
+            }
+            .header-inner {
+                padding: 8px 12px;
+                gap: 8px;
+            }
+            /* 需求 1：縮小左上角 Logo，標題與累計淨損益總和併為同一行 */
+            .brand-wrap {
+                width: 100%;
+                flex-wrap: nowrap;
+                justify-content: space-between;
+                gap: 6px;
+            }
+            .brand-static {
+                gap: 6px;
+                min-width: 0;
+            }
+            .brand-icon {
+                width: 26px;
+                height: 26px;
+                border-radius: 8px;
+            }
+            .brand-icon svg {
+                width: 15px;
+                height: 15px;
+            }
+            .brand-title {
+                font-size: 13.5px;
+            }
+            .header-pnl-badge {
+                padding: 4px 8px;
+                gap: 4px;
+            }
+            .header-pnl-label {
+                font-size: 10.5px;
+            }
+            .header-pnl-val {
+                font-size: 12px;
+            }
+            /* 修正損益明細彈窗靠右對齊，避免移到右側後超出手機螢幕 */
+            .header-pnl-popover {
+                left: auto;
+                right: 0;
+            }
+            /* 需求 4：現股/資券切換器與雲端同步、匯出/匯入併為同一行 */
+            .mode-switch-btn {
+                padding: 5px 12px;
+                font-size: 12px;
+            }
+            .header-actions {
+                gap: 6px;
+            }
+            .btn-header-secondary {
+                padding: 6px 9px;
+                font-size: 12px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1519,15 +1581,15 @@
             <!-- 中央：滑動式雙模式切換器 -->
             <nav class="mode-switcher" aria-label="帳本模式切換">
                 <span id="modeSwitchThumb" class="mode-switcher-thumb" aria-hidden="true"></span>
-                <button id="btnSwitchSpot" type="button" class="mode-switch-btn active">現股交易</button>
-                <button id="btnSwitchMargin" type="button" class="mode-switch-btn">資券交易</button>
+                <button id="btnSwitchSpot" type="button" class="mode-switch-btn active">現股<span class="hide-mobile">交易</span></button>
+                <button id="btnSwitchMargin" type="button" class="mode-switch-btn">資券<span class="hide-mobile">交易</span></button>
             </nav>
 
             <!-- 右側：雲端同步 ＋ 匯出/匯入下拉選單 -->
             <div class="header-actions">
                 <button id="btnOpenCloudModal" type="button" class="btn btn-header-secondary" title="Google 試算表雲端同步">
                     <span id="cloudStatusDot" class="sync-dot offline" aria-hidden="true"></span>
-                    <span>☁️ 雲端同步</span>
+                    <span><span class="hide-mobile">☁️ </span>雲端同步</span>
                 </button>
 
                 <div id="ioDropdownWrap" class="dropdown-wrap">
