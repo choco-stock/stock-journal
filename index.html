@@ -1541,6 +1541,40 @@
                 white-space: nowrap;
             }
         }
+        /* 分頁控制列 */
+        .pagination-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 16px;
+            border-top: 1px solid var(--bg-subtle);
+            background: #f8fafc;
+        }
+        .page-btn {
+            padding: 6px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-main);
+            cursor: pointer;
+            font-family: inherit;
+            transition: background-color 0.15s;
+        }
+        .page-btn:hover:not(:disabled) {
+            background: var(--bg-subtle);
+        }
+        .page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .page-info {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -1923,6 +1957,7 @@
 
                 <div id="spotCardList" class="mobile-card-list"></div>
                 <div id="spotEmptyState" class="empty-state hidden">目前沒有符合條件的現股交易紀錄</div>
+                <div id="spotPagination" class="pagination-bar hidden"></div>
             </section>
 
             <!-- 現股每日損益總結 -->
@@ -1950,6 +1985,7 @@
 
                 <div id="spotDailyCardList" class="mobile-card-list"></div>
                 <div id="spotDailyEmpty" class="empty-state hidden">尚無可統計的每日損益資料</div>
+                <div id="spotDailyPagination" class="pagination-bar hidden"></div>
             </section>
         </div>
 
@@ -2341,6 +2377,7 @@
 
                 <div id="marginOpenCardList" class="mobile-card-list"></div>
                 <div id="marginOpenEmpty" class="empty-state hidden">目前沒有未平倉的融資或融券留倉部位</div>
+                <div id="marginOpenPagination" class="pagination-bar hidden"></div>
             </section>
 
             <!-- 資券已平倉歷史紀錄 -->
@@ -2388,6 +2425,7 @@
 
                 <div id="marginHistoryCardList" class="mobile-card-list"></div>
                 <div id="marginHistoryEmpty" class="empty-state hidden">目前沒有符合條件的資券已平倉紀錄</div>
+                <div id="marginHistoryPagination" class="pagination-bar hidden"></div>
             </section>
         </div>
     </main>
@@ -3120,6 +3158,7 @@
                     $('spotDailyTableBody').innerHTML = '';
                     $('spotDailyCardList').innerHTML = '';
                     $('spotDailyEmpty').classList.remove('hidden');
+                    $('spotDailyPagination').classList.add('hidden');
                     return;
                 }
                 const map = new Map();
@@ -3134,6 +3173,7 @@
                 const list = Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
                 $('spotDailyCountBadge').textContent = list.length + ' 個交易日';
                 $('spotDailyEmpty').classList.add('hidden');
+                const pagedDaily = paginateList(list, 'spotDaily', 'spotDailyPagination', () => renderSpotDaily(getFilteredSpotTrades()));
 
                 const buildDetail = (t) => {
                     const pc = profitCls(t.netProfit);
@@ -3152,7 +3192,7 @@
                     '</div>';
                 };
 
-                $('spotDailyTableBody').innerHTML = list.map(d => {
+                $('spotDailyTableBody').innerHTML = pagedDaily.map(d => {
                     const pc = profitCls(d.netProfit);
                     const multi = d.trades.length > 1;
                     const open = multi && spotExpandedDates.has(d.date);
@@ -3168,7 +3208,7 @@
                     return html;
                 }).join('');
 
-                $('spotDailyCardList').innerHTML = list.map(d => {
+                $('spotDailyCardList').innerHTML = pagedDaily.map(d => {
                     const pc = profitCls(d.netProfit);
                     const multi = d.trades.length > 1;
                     const open = multi && spotExpandedDates.has(d.date);
@@ -3207,11 +3247,13 @@
                     $('spotTableBody').innerHTML = '';
                     $('spotCardList').innerHTML = '';
                     $('spotEmptyState').classList.remove('hidden');
+                    $('spotPagination').classList.add('hidden');
                     return;
                 }
                 $('spotEmptyState').classList.add('hidden');
+                const pagedSpot = paginateList(filtered, 'spot', 'spotPagination', renderSpotSection);
 
-                $('spotTableBody').innerHTML = filtered.map(t => {
+                $('spotTableBody').innerHTML = pagedSpot.map(t => {
                     const pc = profitCls(t.netProfit);
                     const taxPct = (parseNum(t.taxRate, 0) * 100).toFixed(2).replace(/\.?0+$/, '') + '%';
                     const feeSub = t.isManualFee ? '<span class="fee-badge manual" style="font-size:10px;">手動</span>' : '<span style="font-size:11px; color:var(--text-light);">' + parseNum(t.feeDiscount, 0.3) + '折</span>';
@@ -3231,7 +3273,7 @@
                     '</tr>';
                 }).join('');
 
-                $('spotCardList').innerHTML = filtered.map(t => {
+                $('spotCardList').innerHTML = pagedSpot.map(t => {
                     const pc = profitCls(t.netProfit);
                     const dtBadge = isSpotDayTrade(t) ? '<div><span class="daytrade-badge">現股當沖</span></div>' : '';
                     return '<div class="mobile-trade-card">' +
@@ -3731,12 +3773,14 @@
 
                 $('marginOpenTableBadge').textContent = openList.length + ' 筆留倉';
                 if (openList.length === 0) {
+                    $('marginOpenPagination').classList.add('hidden');
                     $('marginOpenTableBody').innerHTML = '';
                     $('marginOpenCardList').innerHTML = '';
                     $('marginOpenEmpty').classList.remove('hidden');
                 } else {
                     $('marginOpenEmpty').classList.add('hidden');
-                    $('marginOpenTableBody').innerHTML = openList.map(t => {
+                    const pagedOpen = paginateList(openList, 'marginOpen', 'marginOpenPagination', renderMarginSection);
+                    $('marginOpenTableBody').innerHTML = pagedOpen.map(t => {
                         const m = calcMarginMetrics(t);
                         const meta = CMODE_META[t.mode] || CMODE_META.swing_margin;
                         const isM = t.mode === 'swing_margin';
@@ -3767,7 +3811,7 @@
                         '</tr>';
                     }).join('');
 
-                    $('marginOpenCardList').innerHTML = openList.map(t => {
+                    $('marginOpenCardList').innerHTML = pagedOpen.map(t => {
                         const m = calcMarginMetrics(t);
                         const meta = CMODE_META[t.mode] || CMODE_META.swing_margin;
                         const isM = t.mode === 'swing_margin';
@@ -3798,12 +3842,14 @@
 
                 $('marginHistoryCountBadge').textContent = closedList.length + ' 筆';
                 if (closedList.length === 0) {
+                    $('marginHistoryPagination').classList.add('hidden');
                     $('marginHistoryTableBody').innerHTML = '';
                     $('marginHistoryCardList').innerHTML = '';
                     $('marginHistoryEmpty').classList.remove('hidden');
                 } else {
                     $('marginHistoryEmpty').classList.add('hidden');
-                    $('marginHistoryTableBody').innerHTML = closedList.map(t => {
+                    const pagedClosed = paginateList(closedList, 'marginHistory', 'marginHistoryPagination', renderMarginSection);
+                    $('marginHistoryTableBody').innerHTML = pagedClosed.map(t => {
                         const m = calcMarginMetrics(t);
                         const meta = CMODE_META[t.mode] || CMODE_META.day_long;
                         const pc = profitCls(m.netProfit);
@@ -3823,7 +3869,7 @@
                         '</tr>';
                     }).join('');
 
-                    $('marginHistoryCardList').innerHTML = closedList.map(t => {
+                    $('marginHistoryCardList').innerHTML = pagedClosed.map(t => {
                         const m = calcMarginMetrics(t);
                         const meta = CMODE_META[t.mode] || CMODE_META.day_long;
                         const pc = profitCls(m.netProfit);
@@ -4065,6 +4111,38 @@
             /* ======================================================================
                事件綁定
                ====================================================================== */
+            const PAGE_SIZE = 10; // 每頁顯示筆數，若想改成 20 筆直接把 10 改成 20 即可
+            const pageState = { spot: 1, spotDaily: 1, marginOpen: 1, marginHistory: 1 };
+
+            function paginateList(list, key, containerId, onRender) {
+                const el = $(containerId);
+                const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+                if (pageState[key] > totalPages) pageState[key] = totalPages;
+                if (pageState[key] < 1) pageState[key] = 1;
+                const page = pageState[key];
+                const start = (page - 1) * PAGE_SIZE;
+                const paged = list.slice(start, start + PAGE_SIZE);
+
+                if (el) {
+                    if (list.length <= PAGE_SIZE) {
+                        el.classList.add('hidden');
+                        el.innerHTML = '';
+                    } else {
+                        el.classList.remove('hidden');
+                        el.innerHTML =
+                            '<button type="button" class="page-btn" data-pdir="-1"' + (page <= 1 ? ' disabled' : '') + '>‹ 上一頁</button>' +
+                            '<span class="page-info font-mono">第 ' + page + ' / ' + totalPages + ' 頁（共 ' + list.length + ' 筆）</span>' +
+                            '<button type="button" class="page-btn" data-pdir="1"' + (page >= totalPages ? ' disabled' : '') + '>下一頁 ›</button>';
+                        el.onclick = (e) => {
+                            const btn = e.target.closest('[data-pdir]');
+                            if (!btn || btn.disabled) return;
+                            pageState[key] += Number(btn.dataset.pdir);
+                            onRender();
+                        };
+                    }
+                }
+                return paged;
+            }
             function setFormCollapsed(headerId, formId, collapsed) {
                 const header = $(headerId);
                 const form = $(formId);
