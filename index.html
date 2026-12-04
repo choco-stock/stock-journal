@@ -1523,18 +1523,21 @@
                 padding: 6px 9px;
                 font-size: 12px;
             }
-            /* 需求 1：現股歷史紀錄單筆四項數據改為 1 行 × 4 格（僅套用現股列表，避免擠壓資券未平倉的現價輸入框） */
-            #spotCardList .info-grid {
+            
+            #spotCardList .info-grid,
+            #spotDailyCardList .info-grid {
                 grid-template-columns: 1.55fr 1fr 0.85fr 0.8fr;
                 gap: 4px;
-                padding: 8px 8px;
+                padding: 8px 6px;
             }
-            #spotCardList .info-label {
+            #spotCardList .info-label,
+            #spotDailyCardList .info-label {
                 font-size: 10px;
                 white-space: nowrap;
             }
-            #spotCardList .info-val {
-                font-size: 11.5px;
+            #spotCardList .info-val,
+            #spotDailyCardList .info-val {
+                font-size: 11px;
                 white-space: nowrap;
             }
         }
