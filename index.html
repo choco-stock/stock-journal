@@ -1575,6 +1575,98 @@
             color: var(--text-muted);
             font-weight: 600;
         }
+        /* ==========================================================================
+           深色主題 (Dark Mode)
+           ========================================================================== */
+        [data-theme="dark"] {
+            --bg-page: #0b1120;
+            --bg-card: #111827;
+            --bg-subtle: #1e293b;
+            --bg-input: #0f172a;
+            --border-color: #334155;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-light: #64748b;
+        }
+        /* 深色背景下的台股紅漲綠跌微調亮，提升閱讀對比 */
+        [data-theme="dark"] .profit-pos { color: var(--rose-400) !important; }
+        [data-theme="dark"] .profit-neg { color: var(--emerald-400) !important; }
+
+        /* 覆寫原本寫死的淺色背景與深色文字 */
+        [data-theme="dark"] .card-header,
+        [data-theme="dark"] .settings-details summary,
+        [data-theme="dark"] .settings-group,
+        [data-theme="dark"] .fee-box,
+        [data-theme="dark"] .info-grid,
+        [data-theme="dark"] .note-box,
+        [data-theme="dark"] .daily-detail-row,
+        [data-theme="dark"] .daily-mobile-details,
+        [data-theme="dark"] .cloud-status-box,
+        [data-theme="dark"] .pagination-bar,
+        [data-theme="dark"] table.data-table th,
+        [data-theme="dark"] table.data-table tbody tr:hover {
+            background: #1e293b;
+        }
+        [data-theme="dark"] .header-pnl-popover-card,
+        [data-theme="dark"] .dropdown-menu,
+        [data-theme="dark"] .history-dropdown,
+        [data-theme="dark"] .modal-box,
+        [data-theme="dark"] .import-opt-btn,
+        [data-theme="dark"] .daily-detail-item,
+        [data-theme="dark"] .quick-btn,
+        [data-theme="dark"] .credit-mode-btn,
+        [data-theme="dark"] .page-btn {
+            background: #111827;
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+        [data-theme="dark"] .input,
+        [data-theme="dark"] .select,
+        [data-theme="dark"] .textarea {
+            background: #0f172a !important;
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+        [data-theme="dark"] .input:focus,
+        [data-theme="dark"] .select:focus,
+        [data-theme="dark"] .textarea:focus {
+            background: #0b1120 !important;
+            border-color: var(--sky-500);
+        }
+        [data-theme="dark"] .field-label,
+        [data-theme="dark"] .info-val,
+        [data-theme="dark"] .btn-neutral,
+        [data-theme="dark"] .btn-clear-filter,
+        [data-theme="dark"] .btn-cancel-edit {
+            color: #cbd5e1;
+        }
+        [data-theme="dark"] .btn-neutral,
+        [data-theme="dark"] .btn-clear-filter,
+        [data-theme="dark"] .btn-cancel-edit {
+            background: #334155;
+        }
+        [data-theme="dark"] .alert-banner {
+            background: #1e293b;
+            color: #cbd5e1;
+        }
+        [data-theme="dark"] .inline-price-input {
+            background: #0f172a;
+            color: var(--text-main);
+        }
+        [data-theme="dark"] .icon-btn:hover {
+            background: #334155;
+            color: #ffffff;
+        }
+        [data-theme="dark"] .preview-panel {
+            border: 1px solid #334155;
+        }
+        /* 手機版縮小主題按鈕內距，避免擠壓同一行按鈕 */
+        @media (max-width: 639px) {
+            #btnThemeToggle {
+                padding: 5px 7px !important;
+                font-size: 13px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1689,6 +1781,9 @@
                         </button>
                     </div>
                 </div>
+                <button id="btnThemeToggle" type="button" class="btn btn-header-secondary" title="切換深色／淺色主題" aria-label="切換深色或淺色主題" style="padding: 7px 9px;">
+                    <span id="themeToggleIcon" aria-hidden="true">🌙</span>
+                </button>
             </div>
         </div>
     </header>
@@ -4143,6 +4238,16 @@
                 }
                 return paged;
             }
+            const KEY_THEME = 'tw_stock_journal_theme_v1';
+
+            function applyTheme(theme) {
+                const isDark = theme === 'dark';
+                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                const icon = $('themeToggleIcon');
+                if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+                const metaTheme = document.querySelector('meta[name="theme-color"]');
+                if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0b1120' : '#0f172a');
+            }
             function setFormCollapsed(headerId, formId, collapsed) {
                 const header = $(headerId);
                 const form = $(formId);
@@ -4173,6 +4278,15 @@
             function bindEvents() {
                 bindCollapsibleForm('spotFormHeader', 'spotTradeForm');
                 bindCollapsibleForm('marginFormHeader', 'marginTradeForm');
+                const btnTheme = $('btnThemeToggle');
+                if (btnTheme) {
+                    btnTheme.addEventListener('click', () => {
+                        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                        const next = isDark ? 'light' : 'dark';
+                        applyTheme(next);
+                        safeSet(KEY_THEME, next);
+                    });
+                }
                 // 累計淨損益總和 Popover：點擊切換、桌機滑鼠移開即關、手機點擊螢幕即關、Escape 關閉
                 $('headerPnlBadge').addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -4681,6 +4795,7 @@
                初始化入口
                ====================================================================== */
             function init() {
+                applyTheme(safeGet(KEY_THEME) || 'light');
                 loadSpotPrefs();
                 loadSpotTrades();
                 loadMarginPrefs();
