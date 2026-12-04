@@ -2788,6 +2788,7 @@
             let stockHistory = [];
             let cloudCfg = { url: '', token: '', lastSync: '' };
             let isCloudSyncing = false;
+            const isDemoMode = new URLSearchParams(window.location.search).get('demo') === '1';
 
             let spotIsManualFee = false;
             let spotAutoMinFee = true;
@@ -2809,8 +2810,9 @@
                 try { return window.localStorage.getItem(key); } catch (e) { return null; }
             }
             function safeSet(key, val) {
-                try { window.localStorage.setItem(key, val); return true; } catch (e) { return false; }
-            }
+    if (isDemoMode) return false;
+    try { window.localStorage.setItem(key, val); return true; } catch (e) { return false; }
+}
             function parseNum(val, fallback) {
                 if (val === '' || val === null || val === undefined) return fallback;
                 const n = Number(val);
@@ -4117,6 +4119,7 @@
             }
 
             async function syncPullFromCloud(isAuto) {
+                if (isDemoMode || !isCloudConfigured() || isCloudSyncing) return false;
                 if (!isCloudConfigured() || isCloudSyncing) return false;
                 isCloudSyncing = true;
                 setCloudStatus('syncing', '正在從雲端讀取紀錄...');
@@ -4164,6 +4167,7 @@
             }
 
             async function syncPushToCloud(isAuto) {
+                if (isDemoMode || !isCloudConfigured() || isCloudSyncing) return false;
                 if (!isCloudConfigured() || isCloudSyncing) return false;
                 isCloudSyncing = true;
                 setCloudStatus('syncing', '正在上傳紀錄至雲端...');
@@ -4794,14 +4798,86 @@
             /* ======================================================================
                初始化入口
                ====================================================================== */
+            function loadDemoData() {
+                const daysAgoISO = (n) => new Date(Date.now() - 86400000 * n).toISOString().slice(0, 10);
+
+                // 12 筆現股範例：[幾天前, 股票名稱, 買價, 賣價, 股數, 證交稅率, 備註]
+                const rawSpot = [
+                    [0,  '2330 台積電', 1020, 1055, 1000, 0.003,  '波段停利示範'],
+                    [0,  '2303 聯電',   52.5, 53.8, 2000, 0.0015, '現股當沖稅率減半示範'],
+                    [0,  '2454 聯發科', 1280, 1265, 1000, 0.003,  '停損紀律示範'],
+                    [1,  '2308 台達電', 385,  398,  1000, 0.003,  '突破均線加碼'],
+                    [1,  '3711 日月光投控', 158, 162.5, 1000, 0.0015, '先賣後買'],
+                    [2,  '2344 華邦電', 24.5, 25.4, 3000, 0.0015, '量增當沖'],
+                    [3,  '2408 南亞科', 48.2, 46.8, 2000, 0.003,  '跌破支撐出場'],
+                    [4,  '2337 旺宏',   26.1, 27.3, 2000, 0.003,  '短波段獲利'],
+                    [5,  '2382 廣達',   292,  301,  1000, 0.003,  'AI 族群轉強'],
+                    [6,  '0050 元大台灣50', 188.5, 194, 500, 0.001, '零股＋ETF 稅率示範'],
+                    [8,  '2317 鴻海',   182,  189.5, 1000, 0.003, '財報前佈局'],
+                    [10, '2303 聯電',   51.2, 52.0, 2000, 0.0015, '區間操作示範']
+                ];
+
+                spotTrades = rawSpot.map((r, i) => {
+                    const [ago, stockName, bp, sp, sh, tr, note] = r;
+                    const mf = sh < 1000 ? 1 : 20;
+                    const m = calcSpotMetrics({
+                        buyPrice: bp, sellPrice: sp, shares: sh,
+                        feeRatePct: 0.1425, feeDiscount: 0.3, minFee: mf,
+                        taxRate: tr, manualFee: 0, isManual: false
+                    });
+                    return {
+                        id: 'demo_s_' + (i + 1),
+                        tradeDate: daysAgoISO(ago),
+                        stockName, buyPrice: bp, sellPrice: sp, shares: sh,
+                        feeRate: 0.1425, feeDiscount: 0.3, minFee: mf, taxRate: tr,
+                        totalFee: m.totalFee, isManualFee: false,
+                        tax: m.tax, netProfit: m.netProfit, roi: m.roi,
+                        note, updatedAt: Date.now() - i * 1000
+                    };
+                });
+
+                // 資券範例資料（包含未平倉維持率監控與已平倉當沖）
+                marginTrades = [
+                    {
+                        id: 'demo_m1', mode: 'swing_margin', status: 'open', stockName: '2317 鴻海',
+                        openDate: daysAgoISO(3), closeDate: '', forceCoverDate: '', shares: 2000,
+                        buyPrice: 185, sellPrice: 0, currentPrice: 192,
+                        marginCategory: 'general', marginRatio: 60,
+                        feeDiscount: 0.3, minFee: 20, shortDepositRatio: 90, borrowFeeRate: 0.08,
+                        marginRate: 6.25, shortRate: 0.2, holdingDays: 3, otherFee: 0,
+                        note: '融資留倉維持率示範（可直接改現價）'
+                    },
+                    {
+                        id: 'demo_m2', mode: 'day_long', status: 'closed', stockName: '2603 長榮',
+                        openDate: daysAgoISO(0), closeDate: daysAgoISO(0), forceCoverDate: '', shares: 1000,
+                        buyPrice: 210, sellPrice: 216, currentPrice: 216,
+                        marginCategory: 'general', marginRatio: 60,
+                        feeDiscount: 0.3, minFee: 20, shortDepositRatio: 90, borrowFeeRate: 0.08,
+                        marginRate: 6.25, shortRate: 0.2, holdingDays: 0, otherFee: 0,
+                        note: '資券當沖已平倉示範'
+                    }
+                ];
+
+                stockHistory = Array.from(new Set([
+                    ...spotTrades.map(t => t.stockName),
+                    ...marginTrades.map(t => t.stockName)
+                ]));
+
+                const cloudBtn = $('btnOpenCloudModal');
+                if (cloudBtn) cloudBtn.classList.add('hidden');
+            }
             function init() {
                 applyTheme(safeGet(KEY_THEME) || 'light');
-                loadSpotPrefs();
-                loadSpotTrades();
-                loadMarginPrefs();
-                loadMarginTrades();
-                loadStockHistory();
-                loadCloudCfg();
+                if (isDemoMode) {
+                    loadDemoData();
+                } else {
+                    loadSpotPrefs();
+                    loadSpotTrades();
+                    loadMarginPrefs();
+                    loadMarginTrades();
+                    loadStockHistory();
+                    loadCloudCfg();
+                }
 
                 setupAutocomplete('spotStockName', 'spotStockHistoryWrap', 'spotStockHistoryDropdown');
                 setupAutocomplete('marginStockName', 'marginStockHistoryWrap', 'marginStockHistoryDropdown');
@@ -4811,10 +4887,12 @@
                 resetMarginForm();
                 bindEvents();
 
-                const savedBook = safeGet(KEY_ACTIVE_BOOK);
+                const savedBook = isDemoMode ? 'spot' : safeGet(KEY_ACTIVE_BOOK);
                 switchBook(savedBook === 'margin' ? 'margin' : 'spot');
 
-                if (isCloudConfigured()) {
+                if (isDemoMode) {
+                    showToast('目前為範例展示模式（操作不會影響真實資料）');
+                } else if (isCloudConfigured()) {
                     syncPullFromCloud(true);
                 }
             }
