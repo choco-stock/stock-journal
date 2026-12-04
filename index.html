@@ -1455,22 +1455,22 @@
             .settings-body { grid-template-columns: 4fr 5fr 3fr; }
         }
         /* ==========================================================================
-           手機版專屬標題列精簡調整（僅寬度小於 640px 生效，不影響電腦版）
+           手機版專屬調整（僅寬度小於 640px 生效，不影響電腦版）
            ========================================================================== */
         @media (max-width: 639px) {
             .hide-mobile {
                 display: none;
             }
+            /* 需求 2：改用兩欄 Grid 並讓 .brand-wrap 透通，使「累計淨損益總和」與「雲端同步＋匯出/匯入」共用右欄，左右兩側完全對齊 */
             .header-inner {
                 padding: 8px 12px;
-                gap: 8px;
+                display: grid;
+                grid-template-columns: 1fr auto;
+                align-items: center;
+                gap: 8px 6px;
             }
-            /* 需求 1：縮小左上角 Logo，標題與累計淨損益總和併為同一行 */
             .brand-wrap {
-                width: 100%;
-                flex-wrap: nowrap;
-                justify-content: space-between;
-                gap: 6px;
+                display: contents;
             }
             .brand-static {
                 gap: 6px;
@@ -1488,7 +1488,12 @@
             .brand-title {
                 font-size: 13.5px;
             }
+            .header-pnl-wrap {
+                width: 100%;
+            }
             .header-pnl-badge {
+                width: 100%;
+                justify-content: space-between;
                 padding: 4px 8px;
                 gap: 4px;
             }
@@ -1498,22 +1503,39 @@
             .header-pnl-val {
                 font-size: 12px;
             }
-            /* 修正損益明細彈窗靠右對齊，避免移到右側後超出手機螢幕 */
             .header-pnl-popover {
                 left: auto;
                 right: 0;
             }
-            /* 需求 4：現股/資券切換器與雲端同步、匯出/匯入併為同一行 */
+            .mode-switcher {
+                justify-self: start;
+            }
             .mode-switch-btn {
                 padding: 5px 12px;
                 font-size: 12px;
             }
             .header-actions {
+                width: 100%;
+                justify-content: space-between;
                 gap: 6px;
             }
             .btn-header-secondary {
                 padding: 6px 9px;
                 font-size: 12px;
+            }
+            /* 需求 1：現股歷史紀錄單筆四項數據改為 1 行 × 4 格（僅套用現股列表，避免擠壓資券未平倉的現價輸入框） */
+            #spotCardList .info-grid {
+                grid-template-columns: 1.55fr 1fr 0.85fr 0.8fr;
+                gap: 4px;
+                padding: 8px 8px;
+            }
+            #spotCardList .info-label {
+                font-size: 10px;
+                white-space: nowrap;
+            }
+            #spotCardList .info-val {
+                font-size: 11.5px;
+                white-space: nowrap;
             }
         }
     </style>
@@ -1648,7 +1670,7 @@
                         <span id="spotFilterHint" class="pill">全部紀錄</span>
                     </div>
                     <div id="spotOwnProfit" class="summary-value font-mono profit-zero">$0</div>
-                    <div id="spotOwnProfitSub" class="summary-sub font-mono">僅計入現股交易紀錄</div>
+                    <div id="spotOwnProfitSub" class="summary-sub font-mono">僅現股交易</div>
                 </div>
 
                 <div class="card summary-card">
@@ -3170,7 +3192,7 @@
 
                 $('spotOwnProfit').textContent = fmtMoney(sumProfit, true);
                 $('spotOwnProfit').className = 'summary-value font-mono ' + profitCls(sumProfit);
-                $('spotOwnProfitSub').textContent = hasFilter ? '篩選 ' + filtered.length + ' 筆現股小計' : '僅計入現股交易紀錄（共 ' + spotTrades.length + ' 筆）';
+                $('spotOwnProfitSub').textContent = hasFilter ? '篩選 ' + filtered.length + ' 筆現股小計' : '僅現股交易（共 ' + spotTrades.length + ' 筆）';
 
                 $('spotAvgRoiCount').textContent = '共 ' + filtered.length + ' 筆';
                 $('spotAvgRoi').textContent = fmtPct(avgRoi, true);
