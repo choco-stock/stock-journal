@@ -1802,6 +1802,19 @@
         [data-theme="retro"] .btn-cancel-edit:hover {
             background: #DAC594;
         }
+        /* ==========================================================================
+           表格數字字級放大（約加大 1.5~2pt，僅套用電腦版表格，不影響手機版排版）
+           ========================================================================== */
+        table.data-table {
+            font-size: 15.5px; /* 原 13.5px：買價、股數、手續費、證交稅、淨損益 */
+        }
+        table.data-table [style*="font-size:12px"] {
+            font-size: 14px !important; /* 原 12px：交易日期、賣出價、報酬率 */
+        }
+        table.data-table [style*="font-size:11px"],
+        table.data-table [style*="font-size:11.5px"] {
+            font-size: 13px !important; /* 原 11~11.5px：0.3折、0.15%、資券規費明細 */
+        }
     </style>
 </head>
 <body>
