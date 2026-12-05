@@ -1667,6 +1667,141 @@
                 font-size: 13px;
             }
         }
+        /* ==========================================================================
+           復古暖紙主題 (Retro Mode)
+           ========================================================================== */
+        [data-theme="retro"] {
+            --bg-page: #F8EFD5;
+            --bg-card: #FFFDF7;
+            --bg-subtle: #EFE3C2;
+            --bg-input: #FFFDF7;
+            --bg-dark: #2C221E;
+            --bg-dark-2: #3D302A;
+            --border-color: #DFCFA6;
+            --text-main: #2C221E;
+            --text-muted: #6E5D53;
+            --text-light: #9A887A;
+
+            /* 復古紅 (現股/漲) */
+            --rose-50: #FDF0ED;
+            --rose-100: #F8DCD6;
+            --rose-400: #E0624B;
+            --rose-500: #D14A32;
+            --rose-600: #C03A22;
+            --rose-700: #9E2E1A;
+
+            /* 矢車菊藍 (資券) */
+            --sky-50: #F0F6FA;
+            --sky-100: #DCE9F2;
+            --sky-300: #82AAC7;
+            --sky-500: #6E9AB9;
+            --sky-600: #5E8CAE;
+            --sky-700: #466E8C;
+
+            /* 古銅橘與蒲公英黃 (強調/當沖) */
+            --amber-50: #FEF9EB;
+            --amber-100: #FBECC4;
+            --amber-200: #F5D78E;
+            --amber-300: #F0BE57;
+            --amber-500: #D58A4B;
+            --amber-600: #B86F33;
+            --amber-700: #8F5220;
+            --amber-800: #6E3D16;
+
+            /* 復古綠 (跌/安全) */
+            --emerald-50: #EDF7F2;
+            --emerald-100: #D2EBDF;
+            --emerald-400: #65B891;
+            --emerald-600: #2E7D5B;
+            --emerald-700: #215E44;
+        }
+
+        /* 頂部導覽列與按鈕改為深咖啡復古色 */
+        [data-theme="retro"] .site-header {
+            background: rgba(44, 34, 30, 0.96);
+            border-bottom-color: #463730;
+        }
+        [data-theme="retro"] .header-pnl-badge,
+        [data-theme="retro"] .mode-switcher,
+        [data-theme="retro"] .btn-header-secondary {
+            background: #3D302A;
+            border-color: #54433B;
+            color: #F8EFD5;
+        }
+        [data-theme="retro"] .header-pnl-badge:hover,
+        [data-theme="retro"] .btn-header-secondary:hover {
+            background: #4E3E36;
+            border-color: #6B564B;
+        }
+        [data-theme="retro"] .header-pnl-label,
+        [data-theme="retro"] .header-pnl-chevron {
+            color: #C7B6A6;
+        }
+        [data-theme="retro"] .mode-switch-btn {
+            color: #D8C9B8;
+        }
+        [data-theme="retro"] .mode-switch-btn.active {
+            color: #FFFDF7;
+        }
+
+        /* 覆寫原本寫死的淺灰背景，統一為復古暖紙色調 */
+        [data-theme="retro"] .card-header,
+        [data-theme="retro"] .settings-details summary,
+        [data-theme="retro"] .settings-group,
+        [data-theme="retro"] .fee-box,
+        [data-theme="retro"] .info-grid,
+        [data-theme="retro"] .note-box,
+        [data-theme="retro"] .daily-detail-row,
+        [data-theme="retro"] .daily-mobile-details,
+        [data-theme="retro"] .cloud-status-box,
+        [data-theme="retro"] .pagination-bar,
+        [data-theme="retro"] table.data-table th,
+        [data-theme="retro"] table.data-table tbody tr:hover {
+            background: #EFE3C2;
+        }
+        [data-theme="retro"] .header-pnl-popover-card,
+        [data-theme="retro"] .dropdown-menu,
+        [data-theme="retro"] .history-dropdown,
+        [data-theme="retro"] .modal-box,
+        [data-theme="retro"] .import-opt-btn,
+        [data-theme="retro"] .daily-detail-item,
+        [data-theme="retro"] .quick-btn,
+        [data-theme="retro"] .credit-mode-btn,
+        [data-theme="retro"] .page-btn {
+            background: #FFFDF7;
+            border-color: #DFCFA6;
+        }
+        [data-theme="retro"] .input:focus,
+        [data-theme="retro"] .select:focus,
+        [data-theme="retro"] .textarea:focus {
+            border-color: #D58A4B;
+            box-shadow: 0 0 0 3px rgba(213, 138, 75, 0.22);
+        }
+        [data-theme="retro"] .preview-panel {
+            background: #2C221E;
+            border: 1px solid #463730;
+        }
+        [data-theme="retro"] .preview-top,
+        [data-theme="retro"] .preview-breakdown,
+        [data-theme="retro"] .preview-line-total {
+            border-color: #463730;
+        }
+        [data-theme="retro"] .preview-formula,
+        [data-theme="retro"] .breakeven-box {
+            background: rgba(61, 48, 42, 0.9);
+            border-color: #54433B;
+        }
+        [data-theme="retro"] .btn-neutral,
+        [data-theme="retro"] .btn-clear-filter,
+        [data-theme="retro"] .btn-cancel-edit {
+            background: #E6D6AE;
+            color: #2C221E;
+        }
+        [data-theme="retro"] .btn-neutral:hover,
+        [data-theme="retro"] .btn-clear-filter:hover,
+        [data-theme="retro"] .btn-cancel-edit:hover {
+            background: #DAC594;
+        }
     </style>
 </head>
 <body>
@@ -1781,9 +1916,9 @@
                         </button>
                     </div>
                 </div>
-                <button id="btnThemeToggle" type="button" class="btn btn-header-secondary" title="切換深色／淺色主題" aria-label="切換深色或淺色主題" style="padding: 7px 9px;">
-                    <span id="themeToggleIcon" aria-hidden="true">🌙</span>
-                </button>
+                <button id="btnThemeToggle" type="button" class="btn btn-header-secondary" title="切換主題（淺色／深色／復古）" aria-label="切換介面主題" style="padding: 7px 9px;">
+    <span id="themeToggleIcon" aria-hidden="true">🌙</span>
+</button>
             </div>
         </div>
     </header>
@@ -4242,15 +4377,21 @@
                 }
                 return paged;
             }
-            const KEY_THEME = 'tw_stock_journal_theme_v1';
+           const KEY_THEME = 'tw_stock_journal_theme_v1';
+            const THEME_ORDER = ['light', 'dark', 'retro'];
+            const THEME_META = {
+                light: { icon: '☀️', color: '#0f172a', label: '淺色主題' },
+                dark:  { icon: '🌙', color: '#0b1120', label: '深色主題' },
+                retro: { icon: '🎨', color: '#2C221E', label: '復古暖紙主題' }
+            };
 
             function applyTheme(theme) {
-                const isDark = theme === 'dark';
-                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                const validTheme = THEME_META[theme] ? theme : 'light';
+                document.documentElement.setAttribute('data-theme', validTheme);
                 const icon = $('themeToggleIcon');
-                if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+                if (icon) icon.textContent = THEME_META[validTheme].icon;
                 const metaTheme = document.querySelector('meta[name="theme-color"]');
-                if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0b1120' : '#0f172a');
+                if (metaTheme) metaTheme.setAttribute('content', THEME_META[validTheme].color);
             }
             function setFormCollapsed(headerId, formId, collapsed) {
                 const header = $(headerId);
@@ -4285,11 +4426,14 @@
                 const btnTheme = $('btnThemeToggle');
                 if (btnTheme) {
                     btnTheme.addEventListener('click', () => {
-                        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-                        const next = isDark ? 'light' : 'dark';
+                        const current = document.documentElement.getAttribute('data-theme') || 'light';
+                        const nextIdx = (THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length;
+                        const next = THEME_ORDER[nextIdx];
                         applyTheme(next);
                         safeSet(KEY_THEME, next);
+                        showToast('已切換為' + THEME_META[next].label);
                     });
+                }
                 }
                 // 累計淨損益總和 Popover：點擊切換、桌機滑鼠移開即關、手機點擊螢幕即關、Escape 關閉
                 $('headerPnlBadge').addEventListener('click', (e) => {
