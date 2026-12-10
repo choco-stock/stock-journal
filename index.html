@@ -2278,44 +2278,54 @@
 
             <!-- 現股歷史紀錄 -->
             <section class="card">
-                <div class="filter-bar">
+                <div id="spotHistoryHeader" class="card-header collapsible" role="button" tabindex="0" aria-expanded="true" aria-controls="spotHistoryBody">
                     <div class="card-title-group">
                         <h2 class="card-title">現股歷史交易紀錄</h2>
                         <span id="spotListCountBadge" class="pill">0 筆</span>
                     </div>
-                    <div class="filter-controls">
-                        <div class="search-wrap">
-                            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                            </svg>
-                            <input type="text" id="spotFilterSearch" placeholder="搜尋股票代碼、名稱或備註..." class="input">
-                        </div>
-                        <input type="month" id="spotFilterMonth" aria-label="篩選月份" class="input filter-compact">
-                        <button id="btnSpotClearFilter" type="button" class="btn btn-clear-filter hidden">清除篩選</button>
+                    <div class="collapse-right">
+                        <svg class="collapse-chevron" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                        </svg>
                     </div>
                 </div>
 
-                <div class="desktop-table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>交易日期</th>
-                                <th>股票代碼／名稱</th>
-                                <th class="text-right">買進 / 賣出價</th>
-                                <th class="text-right">成交股數</th>
-                                <th class="text-right">總手續費</th>
-                                <th class="text-right">證交稅</th>
-                                <th class="text-right">淨損益 / 報酬率</th>
-                                <th class="text-center">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody id="spotTableBody"></tbody>
-                    </table>
-                </div>
+                <div id="spotHistoryBody">
+                    <div class="filter-bar">
+                        <div class="filter-controls" style="width:100%;">
+                            <div class="search-wrap">
+                                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                                <input type="text" id="spotFilterSearch" placeholder="搜尋股票代碼、名稱或備註..." class="input">
+                            </div>
+                            <input type="month" id="spotFilterMonth" aria-label="篩選月份" class="input filter-compact">
+                            <button id="btnSpotClearFilter" type="button" class="btn btn-clear-filter hidden">清除篩選</button>
+                        </div>
+                    </div>
 
-                <div id="spotCardList" class="mobile-card-list"></div>
-                <div id="spotEmptyState" class="empty-state hidden">目前沒有符合條件的現股交易紀錄</div>
-                <div id="spotPagination" class="pagination-bar hidden"></div>
+                    <div class="desktop-table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>交易日期</th>
+                                    <th>股票代碼／名稱</th>
+                                    <th class="text-right">買進 / 賣出價</th>
+                                    <th class="text-right">成交股數</th>
+                                    <th class="text-right">總手續費</th>
+                                    <th class="text-right">證交稅</th>
+                                    <th class="text-right">淨損益 / 報酬率</th>
+                                    <th class="text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="spotTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="spotCardList" class="mobile-card-list"></div>
+                    <div id="spotEmptyState" class="empty-state hidden">目前沒有符合條件的現股交易紀錄</div>
+                    <div id="spotPagination" class="pagination-bar hidden"></div>
+                </div>
             </section>
 
             <!-- 現股每日損益總結 -->
@@ -4645,6 +4655,7 @@
             function bindEvents() {
                 bindCollapsibleForm('spotFormHeader', 'spotTradeForm');
                 bindCollapsibleForm('marginFormHeader', 'marginTradeForm');
+                bindCollapsibleForm('spotHistoryHeader', 'spotHistoryBody');
                 const btnTheme = $('btnThemeToggle');
                 if (btnTheme) {
                     btnTheme.addEventListener('click', () => {
