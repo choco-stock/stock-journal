@@ -1815,6 +1815,110 @@
         table.data-table [style*="font-size:11.5px"] {
             font-size: 13px !important; /* 原 11~11.5px：0.3折、0.15%、資券規費明細 */
         }
+    /* ==========================================================================
+           現股多筆買進成本明細欄位
+           ========================================================================== */
+        .buy-lots-box {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .buy-lot-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 8px;
+            align-items: center;
+        }
+        .buy-lot-row .input {
+            background: var(--bg-card);
+            padding: 8px 10px;
+            font-size: 13.5px;
+        }
+        .btn-remove-lot {
+            width: 34px;
+            height: 36px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            color: var(--text-muted);
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .btn-remove-lot:hover:not(:disabled) {
+            background: var(--rose-50);
+            border-color: var(--rose-400);
+            color: var(--rose-600);
+        }
+        .btn-remove-lot:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .buy-lots-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 4px;
+        }
+        .btn-add-lot {
+            padding: 6px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            border: 1px dashed var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-main);
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-add-lot:hover {
+            border-color: var(--text-main);
+            background: var(--bg-page);
+        }
+        .buy-lots-summary {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .multi-lot-tag {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            background: var(--sky-50);
+            color: var(--sky-700);
+            border: 1px solid var(--sky-100);
+            vertical-align: middle;
+        }
+        [data-theme="dark"] .buy-lots-box {
+            background: #1e293b;
+        }
+        [data-theme="dark"] .btn-remove-lot,
+        [data-theme="dark"] .btn-add-lot {
+            background: #0f172a;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+        [data-theme="retro"] .buy-lots-box {
+            background: #EFE3C2;
+        }
+        [data-theme="retro"] .btn-remove-lot,
+        [data-theme="retro"] .btn-add-lot {
+            background: #FFFDF7;
+            border-color: #DFCFA6;
+        }
     </style>
 </head>
 <body>
@@ -2000,32 +2104,43 @@
                             </div>
                         </div>
 
-                        <div class="row-2-always">
-                            <div class="field">
-                                <div class="field-head">
-                                    <label for="spotBuyPrice" class="field-label">3. 買進價格 (元) <span class="req">*</span></label>
+                        <div class="field">
+                            <div class="field-head">
+                                <label class="field-label">3. 買進價格與持股數量 <span class="req">*</span></label>
+                                <div class="quick-group">
+                                    <button type="button" data-spot-shares="100" class="quick-btn spot-quick-shares">100股</button>
+                                    <button type="button" data-spot-shares="1000" class="quick-btn spot-quick-shares">1張</button>
+                                    <button type="button" data-spot-shares="2000" class="quick-btn spot-quick-shares">2張</button>
                                 </div>
-                                <input type="number" id="spotBuyPrice" required min="0.01" step="0.01" inputmode="decimal" placeholder="例如 950.5" class="input font-mono">
                             </div>
+                            <div class="buy-lots-box">
+                                <div class="buy-lot-row" style="font-size:11px; color:var(--text-muted); font-weight:600; padding:0 2px;">
+                                    <span>買進價格 (元)</span>
+                                    <span>持股數量 (股)</span>
+                                    <span style="width:34px; text-align:center;">移除</span>
+                                </div>
+                                <div id="spotBuyLotsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+                                <div class="buy-lots-footer">
+                                    <button type="button" id="btnAddSpotBuyLot" class="btn-add-lot">＋ 新增一筆買進成本</button>
+                                    <span id="spotLotsSummary" class="buy-lots-summary font-mono">合計 1,000 股｜均價 --</span>
+                                </div>
+                            </div>
+                        </div>
 
+                        <div class="row-2-always">
                             <div class="field">
                                 <div class="field-head">
                                     <label for="spotSellPrice" class="field-label">4. 賣出價格 (元) <span class="req">*</span></label>
                                 </div>
                                 <input type="number" id="spotSellPrice" required min="0.01" step="0.01" inputmode="decimal" placeholder="例如 985.0" class="input font-mono">
                             </div>
-                        </div>
 
-                        <div class="field">
-                            <div class="field-head">
-                                <label for="spotShares" class="field-label">5. 成交股數 (股) <span class="req">*</span></label>
-                                <div class="quick-group">
-                                    <button type="button" data-spot-shares="100" class="quick-btn spot-quick-shares">100股</button>
-                                    <button type="button" data-spot-shares="1000" class="quick-btn spot-quick-shares">1張(1000股)</button>
-                                    <button type="button" data-spot-shares="2000" class="quick-btn spot-quick-shares">2張(2000股)</button>
+                            <div class="field">
+                                <div class="field-head">
+                                    <label for="spotTotalSharesView" class="field-label">5. 合計賣出股數 (股)</label>
                                 </div>
+                                <input type="text" id="spotTotalSharesView" readonly value="1,000" class="input font-mono" style="opacity:0.85; cursor:default;">
                             </div>
-                            <input type="number" id="spotShares" required min="1" step="1" inputmode="numeric" value="1000" class="input font-mono">
                         </div>
 
                         <div class="row-2">
@@ -3195,25 +3310,94 @@
             /* ======================================================================
                MODE A: 現股交易精算與渲染
                ====================================================================== */
+/* ---------- 多筆買進成本明細操作 ---------- */
+            let lastFocusedLotSharesInput = null;
+
+            function createSpotBuyLotRow(price, shares) {
+                const row = document.createElement('div');
+                row.className = 'buy-lot-row';
+                row.innerHTML =
+                    '<input type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="例如 950.5" class="input font-mono spot-lot-price" aria-label="買進價格">' +
+                    '<input type="number" min="1" step="1" inputmode="numeric" placeholder="例如 200" class="input font-mono spot-lot-shares" aria-label="持股數量">' +
+                    '<button type="button" class="btn-remove-lot" title="移除此筆成本" aria-label="移除此筆成本">×</button>';
+                const pInput = row.querySelector('.spot-lot-price');
+                const sInput = row.querySelector('.spot-lot-shares');
+                if (price !== undefined && price !== null && price !== '') pInput.value = price;
+                if (shares !== undefined && shares !== null && shares !== '') sInput.value = shares;
+                return row;
+            }
+
+            function syncSpotLotRemoveButtons() {
+                const rows = $('spotBuyLotsContainer').querySelectorAll('.buy-lot-row');
+                const onlyOne = rows.length <= 1;
+                rows.forEach(r => {
+                    const btn = r.querySelector('.btn-remove-lot');
+                    if (btn) btn.disabled = onlyOne;
+                });
+            }
+
+            function renderSpotBuyLots(lots) {
+                const container = $('spotBuyLotsContainer');
+                container.innerHTML = '';
+                const list = (Array.isArray(lots) && lots.length > 0) ? lots : [{ price: '', shares: 1000 }];
+                list.forEach(item => container.appendChild(createSpotBuyLotRow(item.price, item.shares)));
+                lastFocusedLotSharesInput = container.querySelector('.spot-lot-shares');
+                syncSpotLotRemoveButtons();
+            }
+
+            function readSpotBuyLots() {
+                const rows = $('spotBuyLotsContainer').querySelectorAll('.buy-lot-row');
+                const out = [];
+                rows.forEach(r => {
+                    const price = Math.max(0, parseNum(r.querySelector('.spot-lot-price').value, 0));
+                    const shares = Math.max(0, Math.floor(parseNum(r.querySelector('.spot-lot-shares').value, 0)));
+                    out.push({ price, shares });
+                });
+                return out;
+            }
+
+            function getSpotTotalShares() {
+                return readSpotBuyLots().reduce((s, l) => s + l.shares, 0);
+            }
+
             function calcSpotMetrics(p) {
-                const bp = Math.max(0, parseNum(p.buyPrice, 0));
                 const sp = Math.max(0, parseNum(p.sellPrice, 0));
-                const sh = Math.max(0, Math.floor(parseNum(p.shares, 0)));
                 const ratePct = Math.max(0, parseNum(p.feeRatePct, DEFAULT_FEE_RATE_PCT));
                 const disc = Math.max(0, parseNum(p.feeDiscount, DEFAULT_FEE_DISCOUNT));
                 const mf = Math.max(0, Math.floor(parseNum(p.minFee, 20)));
                 const tr = Math.max(0, parseNum(p.taxRate, 0.003));
+                const useAutoMin = Boolean(p.autoMinFee);
 
-                const buyAmount = Math.round(bp * sh);
-                const sellAmount = Math.round(sp * sh);
+                // 向下相容舊資料（未傳入 buyLots 時自動轉為單筆）
+                const rawLots = Array.isArray(p.buyLots) && p.buyLots.length > 0
+                    ? p.buyLots
+                    : [{ price: Math.max(0, parseNum(p.buyPrice, 0)), shares: Math.max(0, Math.floor(parseNum(p.shares, 0))) }];
+
+                const validLots = rawLots.filter(l => l.price > 0 && l.shares > 0);
                 const effRate = (ratePct / 100) * disc;
 
-                const rawBuyFee = buyAmount > 0 ? Math.floor(buyAmount * effRate) : 0;
+                let totalShares = 0;
+                let buyAmount = 0;
+                let buyFee = 0;
+                let buyFeeIsMin = false;
+
+                validLots.forEach(l => {
+                    const amt = Math.round(l.price * l.shares);
+                    const lotMf = useAutoMin ? (l.shares < 1000 ? 1 : 20) : mf;
+                    const rawFee = amt > 0 ? Math.floor(amt * effRate) : 0;
+                    if (amt > 0 && rawFee < lotMf) buyFeeIsMin = true;
+                    totalShares += l.shares;
+                    buyAmount += amt;
+                    buyFee += amt > 0 ? Math.max(lotMf, rawFee) : 0;
+                });
+
+                const avgBuyPrice = totalShares > 0 ? (buyAmount / totalShares) : 0;
+                const sellAmount = Math.round(sp * totalShares);
+                const sellMf = useAutoMin ? (totalShares < 1000 ? 1 : 20) : mf;
                 const rawSellFee = sellAmount > 0 ? Math.floor(sellAmount * effRate) : 0;
-                const buyFeeIsMin = buyAmount > 0 && rawBuyFee < mf;
-                const sellFeeIsMin = sellAmount > 0 && rawSellFee < mf;
-                const buyFee = buyAmount > 0 ? Math.max(mf, rawBuyFee) : 0;
-                const sellFee = sellAmount > 0 ? Math.max(mf, rawSellFee) : 0;
+                const sellFeeIsMin = sellAmount > 0 && rawSellFee < sellMf;
+                const sellFee = sellAmount > 0 ? Math.max(sellMf, rawSellFee) : 0;
+
                 const autoTotalFee = buyFee + sellFee;
                 const totalFee = p.isManual ? Math.max(0, Math.floor(parseNum(p.manualFee, 0))) : autoTotalFee;
                 const tax = sellAmount > 0 ? Math.floor(sellAmount * tr) : 0;
@@ -3224,29 +3408,32 @@
                 const roi = costBase > 0 ? (netProfit / costBase) * 100 : 0;
 
                 let breakevenPrice = null;
-                if (buyAmount > 0 && sh > 0) {
+                if (buyAmount > 0 && totalShares > 0) {
                     const denomMin = 1 - tr;
                     let rawBe = 0;
                     if (p.isManual) {
-                        if (denomMin > 0) rawBe = (buyAmount + totalFee) / (sh * denomMin);
+                        if (denomMin > 0) rawBe = (buyAmount + totalFee) / (totalShares * denomMin);
                     } else {
                         const denomRate = 1 - effRate - tr;
-                        const pRate = denomRate > 0 ? (buyAmount + buyFee) / (sh * denomRate) : 0;
-                        const pMin = denomMin > 0 ? (buyAmount + buyFee + mf) / (sh * denomMin) : 0;
+                        const pRate = denomRate > 0 ? (buyAmount + buyFee) / (totalShares * denomRate) : 0;
+                        const pMin = denomMin > 0 ? (buyAmount + buyFee + sellMf) / (totalShares * denomMin) : 0;
                         rawBe = Math.max(pRate, pMin);
                     }
                     if (rawBe > 0 && Number.isFinite(rawBe)) breakevenPrice = Math.ceil(rawBe * 100) / 100;
                 }
+
                 return {
+                    lotCount: validLots.length,
+                    totalShares, avgBuyPrice,
                     buyAmount, sellAmount, priceDiff, ratePct, buyFee, sellFee,
-                    buyFeeIsMin, sellFeeIsMin, minFee: mf, autoTotalFee, totalFee,
+                    buyFeeIsMin, sellFeeIsMin, minFee: sellMf, autoTotalFee, totalFee,
                     tax, totalCost, netProfit, roi, breakevenPrice
                 };
             }
 
             function syncSpotMinFee() {
                 if (!spotAutoMinFee) return;
-                const sh = Math.floor(parseNum($('spotShares').value, 0));
+                const sh = getSpotTotalShares();
                 $('spotMinFee').value = (sh > 0 && sh < 1000) ? 1 : 20;
             }
             function updateSpotFeeModeUI() {
@@ -3255,20 +3442,26 @@
                 $('btnSpotResetAutoFee').classList.toggle('hidden', !spotIsManualFee);
             }
             function updateSpotPreview() {
+                const lots = readSpotBuyLots();
+                const rawTotalShares = lots.reduce((s, l) => s + l.shares, 0);
                 const m = calcSpotMetrics({
-                    buyPrice: $('spotBuyPrice').value,
+                    buyLots: lots,
                     sellPrice: $('spotSellPrice').value,
-                    shares: $('spotShares').value,
                     feeRatePct: $('spotFeeRate').value,
                     feeDiscount: $('spotFeeDiscount').value,
                     minFee: $('spotMinFee').value,
+                    autoMinFee: spotAutoMinFee,
                     taxRate: $('spotTaxRate').value,
                     manualFee: $('spotTotalFeeInput').value,
                     isManual: spotIsManualFee
                 });
+
+                $('spotTotalSharesView').value = rawTotalShares.toLocaleString('zh-TW');
+                $('spotLotsSummary').textContent = '合計 ' + rawTotalShares.toLocaleString('zh-TW') + ' 股｜均價 ' + (m.avgBuyPrice > 0 ? m.avgBuyPrice.toFixed(2) + ' 元' : '--');
+
                 if (!spotIsManualFee) $('spotTotalFeeInput').value = m.autoTotalFee;
 
-                const buyTag = m.buyAmount === 0 ? '' : (m.buyFeeIsMin ? '低消 ' + m.minFee + ' 元' : m.ratePct + '%×折數');
+                const buyTag = m.buyAmount === 0 ? '' : (m.lotCount > 1 ? '分 ' + m.lotCount + ' 筆計費' : (m.buyFeeIsMin ? '低消 ' + m.minFee + ' 元' : m.ratePct + '%×折數'));
                 const sellTag = m.sellAmount === 0 ? '' : (m.sellFeeIsMin ? '低消 ' + m.minFee + ' 元' : m.ratePct + '%×折數');
 
                 if (spotIsManualFee) {
@@ -3348,9 +3541,8 @@
                 $('btnSpotCancelEdit').classList.add('hidden');
                 $('spotTradeDate').value = todayISO();
                 $('spotStockName').value = '';
-                $('spotBuyPrice').value = '';
+                renderSpotBuyLots([{ price: '', shares: 1000 }]);
                 $('spotSellPrice').value = '';
-                $('spotShares').value = '1000';
                 $('spotNote').value = '';
                 spotIsManualFee = false;
                 syncSpotMinFee();
@@ -3369,12 +3561,16 @@
                 $('btnSpotCancelEdit').classList.remove('hidden');
                 $('spotTradeDate').value = t.tradeDate;
                 $('spotStockName').value = t.stockName;
-                $('spotBuyPrice').value = t.buyPrice;
+                const lots = (Array.isArray(t.buyLots) && t.buyLots.length > 0)
+                    ? t.buyLots
+                    : [{ price: t.buyPrice, shares: t.shares }];
+                renderSpotBuyLots(lots);
                 $('spotSellPrice').value = t.sellPrice;
-                $('spotShares').value = t.shares;
                 $('spotFeeRate').value = t.feeRate !== undefined ? t.feeRate : DEFAULT_FEE_RATE_PCT;
                 $('spotFeeDiscount').value = t.feeDiscount;
                 $('spotMinFee').value = t.minFee;
+                spotAutoMinFee = t.autoMinFee !== undefined ? Boolean(t.autoMinFee) : false;
+                $('spotAutoMinFee').checked = spotAutoMinFee;
                 $('spotTaxRate').value = String(t.taxRate);
                 $('spotNote').value = t.note || '';
                 spotIsManualFee = Boolean(t.isManualFee);
@@ -3384,7 +3580,6 @@
                 setFormCollapsed('spotFormHeader', 'spotTradeForm', false);
                 $('spotFormSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
-
             function getFilteredSpotTrades() {
                 const kw = $('spotFilterSearch').value.trim().toLowerCase();
                 const month = $('spotFilterMonth').value;
@@ -3467,6 +3662,17 @@
                     '</div>';
                 }).join('');
             }
+            function formatSpotBuyDisplay(t) {
+                const isMulti = Array.isArray(t.buyLots) && t.buyLots.length > 1;
+                const priceText = isMulti ? Number(t.buyPrice || 0).toFixed(2) : String(parseNum(t.buyPrice, 0));
+                if (!isMulti) return { label: '買 ' + priceText, short: priceText, title: '' };
+                const detail = t.buyLots.map(l => l.shares + '股@' + l.price).join(' + ');
+                return {
+                    label: '均買 ' + priceText + '<span class="multi-lot-tag" title="' + esc(detail) + '">' + t.buyLots.length + '筆</span>',
+                    short: '均' + priceText,
+                    title: detail
+                };
+            }
 
             function renderSpotSection() {
                 const filtered = getFilteredSpotTrades();
@@ -3500,13 +3706,14 @@
 
                 $('spotTableBody').innerHTML = pagedSpot.map(t => {
                     const pc = profitCls(t.netProfit);
+                    const buyDisp = formatSpotBuyDisplay(t);
                     const taxPct = (parseNum(t.taxRate, 0) * 100).toFixed(2).replace(/\.?0+$/, '') + '%';
                     const feeSub = t.isManualFee ? '<span class="fee-badge manual" style="font-size:10px;">手動</span>' : '<span style="font-size:11px; color:var(--text-light);">' + parseNum(t.feeDiscount, 0.3) + '折</span>';
                     const dtBadge = isSpotDayTrade(t) ? '<div><span class="daytrade-badge">現股當沖</span></div>' : '';
                     return '<tr>' +
                         '<td class="font-mono" style="font-size:12px; color:#475569; white-space:nowrap;">' + esc(t.tradeDate) + '</td>' +
                         '<td><div style="font-weight:700;">' + esc(t.stockName) + '</div>' + dtBadge + (t.note ? '<div style="font-size:11.5px; color:var(--text-light); margin-top:3px; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + esc(t.note) + '">' + esc(t.note) + '</div>' : '') + '</td>' +
-                        '<td class="text-right font-mono" style="white-space:nowrap;"><div>買 ' + parseNum(t.buyPrice, 0) + '</div><div style="font-size:12px; color:var(--text-muted);">賣 ' + parseNum(t.sellPrice, 0) + '</div></td>' +
+                        '<td class="text-right font-mono" style="white-space:nowrap;"><div title="' + esc(buyDisp.title) + '">' + buyDisp.label + '</div><div style="font-size:12px; color:var(--text-muted);">賣 ' + parseNum(t.sellPrice, 0) + '</div></td>' +
                         '<td class="text-right font-mono">' + parseNum(t.shares, 0).toLocaleString('zh-TW') + '</td>' +
                         '<td class="text-right"><div class="font-mono">' + fmtMoney(t.totalFee) + '</div><div>' + feeSub + '</div></td>' +
                         '<td class="text-right"><div class="font-mono">' + fmtMoney(t.tax) + '</div><div style="font-size:11px; color:var(--text-light);">' + taxPct + '</div></td>' +
@@ -3520,6 +3727,7 @@
 
                 $('spotCardList').innerHTML = pagedSpot.map(t => {
                     const pc = profitCls(t.netProfit);
+                    const buyDisp = formatSpotBuyDisplay(t);
                     const dtBadge = isSpotDayTrade(t) ? '<div><span class="daytrade-badge">現股當沖</span></div>' : '';
                     return '<div class="mobile-trade-card">' +
                         '<div class="card-top-row">' +
@@ -3527,11 +3735,12 @@
                             '<div class="font-mono" style="text-align:right;"><div class="' + pc + '" style="font-size:16px; font-weight:700;">' + fmtMoney(t.netProfit, true) + '</div><div class="' + pc + '" style="font-size:12px; font-weight:600;">' + fmtPct(t.roi, true) + '</div></div>' +
                         '</div>' +
                         '<div class="info-grid">' +
-                            '<div><div class="info-label">買/賣價</div><div class="info-val font-mono">' + parseNum(t.buyPrice, 0) + ' / ' + parseNum(t.sellPrice, 0) + '</div></div>' +
+                            '<div><div class="info-label">買/賣價</div><div class="info-val font-mono">' + buyDisp.short + ' / ' + parseNum(t.sellPrice, 0) + '</div></div>' +
                             '<div><div class="info-label">股數</div><div class="info-val font-mono">' + parseNum(t.shares, 0).toLocaleString('zh-TW') + '股</div></div>' +
                             '<div><div class="info-label">總手續費</div><div class="info-val font-mono">' + fmtMoney(t.totalFee) + '</div></div>' +
                             '<div><div class="info-label">證交稅</div><div class="info-val font-mono">' + fmtMoney(t.tax) + '</div></div>' +
                         '</div>' +
+                        (buyDisp.title ? '<div class="note-box font-mono" style="font-size:11px;">買進明細：' + esc(buyDisp.title) + '</div>' : '') +
                         '<div class="card-footer">' +
                             (t.note ? '<div class="note-box" style="flex:1;">備註：' + esc(t.note) + '</div>' : '') +
                             '<div class="action-icons-group">' +
@@ -4621,11 +4830,35 @@
                 $('btnConfirmOk').addEventListener('click', () => { if (confirmHandler) confirmHandler(); closeConfirm(); });
 
                 // ---------- 現股事件 ----------
-                ['spotBuyPrice', 'spotSellPrice', 'spotTaxRate'].forEach(id => {
+                ['spotSellPrice', 'spotTaxRate'].forEach(id => {
                     $(id).addEventListener('input', updateSpotPreview);
                     $(id).addEventListener('change', updateSpotPreview);
                 });
-                $('spotShares').addEventListener('input', () => { syncSpotMinFee(); updateSpotPreview(); });
+                $('spotBuyLotsContainer').addEventListener('focusin', (e) => {
+                    if (e.target.classList.contains('spot-lot-shares')) {
+                        lastFocusedLotSharesInput = e.target;
+                    }
+                });
+                $('spotBuyLotsContainer').addEventListener('input', () => {
+                    syncSpotMinFee();
+                    updateSpotPreview();
+                });
+                $('spotBuyLotsContainer').addEventListener('click', (e) => {
+                    const rm = e.target.closest('.btn-remove-lot');
+                    if (!rm || rm.disabled) return;
+                    const row = rm.closest('.buy-lot-row');
+                    if (row) row.remove();
+                    syncSpotLotRemoveButtons();
+                    syncSpotMinFee();
+                    updateSpotPreview();
+                });
+                $('btnAddSpotBuyLot').addEventListener('click', () => {
+                    const row = createSpotBuyLotRow('', '');
+                    $('spotBuyLotsContainer').appendChild(row);
+                    syncSpotLotRemoveButtons();
+                    row.querySelector('.spot-lot-price').focus();
+                    updateSpotPreview();
+                });
                 ['spotFeeRate', 'spotFeeDiscount'].forEach(id => {
                     $(id).addEventListener('input', () => { saveSpotPrefs(); updateSpotPreview(); });
                 });
@@ -4642,7 +4875,17 @@
                     updateSpotPreview();
                 });
                 $('btnSpotResetFeeRate').addEventListener('click', () => { $('spotFeeRate').value = DEFAULT_FEE_RATE_PCT; saveSpotPrefs(); updateSpotPreview(); });
-                document.querySelectorAll('.spot-quick-shares').forEach(b => b.addEventListener('click', () => { $('spotShares').value = b.dataset.spotShares; syncSpotMinFee(); updateSpotPreview(); }));
+                document.querySelectorAll('.spot-quick-shares').forEach(b => b.addEventListener('click', () => {
+                    const allShares = $('spotBuyLotsContainer').querySelectorAll('.spot-lot-shares');
+                    const target = (lastFocusedLotSharesInput && $('spotBuyLotsContainer').contains(lastFocusedLotSharesInput))
+                        ? lastFocusedLotSharesInput
+                        : allShares[allShares.length - 1];
+                    if (target) {
+                        target.value = b.dataset.spotShares;
+                        syncSpotMinFee();
+                        updateSpotPreview();
+                    }
+                }));
                 document.querySelectorAll('.spot-quick-disc').forEach(b => b.addEventListener('click', () => { $('spotFeeDiscount').value = b.dataset.spotDisc; saveSpotPrefs(); updateSpotPreview(); }));
                 document.querySelectorAll('.spot-quick-minfee').forEach(b => b.addEventListener('click', () => { $('spotMinFee').value = b.dataset.spotMinfee; spotAutoMinFee = false; $('spotAutoMinFee').checked = false; saveSpotPrefs(); updateSpotPreview(); }));
                 $('spotTotalFeeInput').addEventListener('input', () => { spotIsManualFee = true; updateSpotFeeModeUI(); updateSpotPreview(); });
@@ -4652,23 +4895,40 @@
                 $('spotTradeForm').addEventListener('submit', (e) => {
                     e.preventDefault();
                     const stockName = $('spotStockName').value.trim();
-                    const bp = parseNum($('spotBuyPrice').value, 0);
                     const sp = parseNum($('spotSellPrice').value, 0);
-                    const sh = Math.floor(parseNum($('spotShares').value, 0));
-                    if (!stockName || bp <= 0 || sp <= 0 || sh <= 0) { showToast('請完整填寫標的、買賣價與股數'); return; }
+                    const rawLots = readSpotBuyLots();
+                    const validLots = rawLots.filter(l => l.price > 0 && l.shares > 0);
+                    const hasIncomplete = rawLots.some(l => (l.price > 0 && l.shares <= 0) || (l.price <= 0 && l.shares > 0));
+
+                    if (!stockName || sp <= 0 || validLots.length === 0) {
+                        showToast('請完整填寫標的、至少一組買進價與股數，以及賣出價');
+                        return;
+                    }
+                    if (hasIncomplete) {
+                        showToast('有未填完整的買進成本列，請補齊或移除空白列');
+                        return;
+                    }
 
                     const fr = parseNum($('spotFeeRate').value, DEFAULT_FEE_RATE_PCT);
                     const fd = parseNum($('spotFeeDiscount').value, DEFAULT_FEE_DISCOUNT);
                     const mf = Math.floor(parseNum($('spotMinFee').value, 20));
                     const tr = parseNum($('spotTaxRate').value, 0.003);
-                    const m = calcSpotMetrics({ buyPrice: bp, sellPrice: sp, shares: sh, feeRatePct: fr, feeDiscount: fd, minFee: mf, taxRate: tr, manualFee: $('spotTotalFeeInput').value, isManual: spotIsManualFee });
+                    const m = calcSpotMetrics({
+                        buyLots: validLots, sellPrice: sp,
+                        feeRatePct: fr, feeDiscount: fd, minFee: mf, autoMinFee: spotAutoMinFee,
+                        taxRate: tr, manualFee: $('spotTotalFeeInput').value, isManual: spotIsManualFee
+                    });
 
                     const editId = $('spotEditId').value;
                     const rec = {
                         id: editId || ('tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
                         tradeDate: $('spotTradeDate').value || todayISO(),
-                        stockName, buyPrice: bp, sellPrice: sp, shares: sh,
-                        feeRate: fr, feeDiscount: fd, minFee: mf, taxRate: tr,
+                        stockName,
+                        buyPrice: Number(m.avgBuyPrice.toFixed(4)),
+                        buyLots: validLots,
+                        sellPrice: sp,
+                        shares: m.totalShares,
+                        feeRate: fr, feeDiscount: fd, minFee: mf, autoMinFee: spotAutoMinFee, taxRate: tr,
                         totalFee: m.totalFee, isManualFee: spotIsManualFee,
                         tax: m.tax, netProfit: m.netProfit, roi: m.roi,
                         note: $('spotNote').value.trim(), updatedAt: Date.now()
